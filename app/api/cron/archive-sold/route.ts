@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { isMockMode, readMockDb, writeMockDb } from '@/lib/data/mock-engine'
 
 export const revalidate = 0 // Do not cache API endpoints
 
@@ -13,49 +12,9 @@ export async function GET(request: Request) {
       return new Response('Unauthorized', { status: 401 })
     }
 
-    // 3. Compute 30-day cutoff
+    // 2. Compute 30-day cutoff
     const cutoff = new Date()
     cutoff.setDate(cutoff.getDate() - 30)
-    const cutoffTime = cutoff.getTime()
-
-    // 2. Handle Mock Mode Local Database
-    if (isMockMode()) {
-      const db = readMockDb()
-      
-      const toArchive = db.products.filter((p: any) => 
-        p.status === 'sold' && p.sold_at && new Date(p.sold_at).getTime() < cutoffTime
-      )
-
-      if (toArchive.length === 0) {
-        return NextResponse.json({
-          message: 'No sold items require archiving today.',
-          archived_count: 0
-        })
-      }
-
-      const productIds = toArchive.map((p: any) => p.id)
-      
-      // Update database mock objects to archived status and clear images
-      db.products = db.products.map((p: any) => {
-        if (productIds.includes(p.id)) {
-          return {
-            ...p,
-            status: 'archived',
-            archived_at: new Date().toISOString(),
-            images: []
-          }
-        }
-        return p
-      })
-
-      writeMockDb(db)
-
-      return NextResponse.json({
-        message: 'Mock maintenance archived completed successfully.',
-        archived_count: productIds.length,
-        images_deleted: 0
-      })
-    }
 
     // 3. Live Supabase/R2 Production execution
     const supabase = await createAdminClient()
@@ -133,4 +92,3 @@ export async function GET(request: Request) {
     )
   }
 }
-

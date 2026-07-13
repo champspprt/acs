@@ -1,6 +1,5 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
-import { type Category, type Product } from '@/types'
-import { isMockMode, readMockDb, writeMockDb } from './mock-engine'
+import { type Category } from '@/types'
 
 export interface CategoryWithCount extends Category {
   product_count: number;
@@ -8,11 +7,6 @@ export interface CategoryWithCount extends Category {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    return db.categories.sort((a: any, b: any) => a.name.localeCompare(b.name))
-  }
-
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('categories')
@@ -28,24 +22,6 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getCategoriesWithProductCount(): Promise<CategoryWithCount[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const categories: CategoryWithCount[] = db.categories.map((cat: Category) => {
-      const availableProducts = db.products.filter(
-        (p: Product) => p.category_id === cat.id && p.status === 'available'
-      )
-      const coverImage = availableProducts[0]?.images?.[0]?.url || null
-      return {
-        ...cat,
-        product_count: availableProducts.length,
-        cover_image: coverImage,
-      }
-    })
-    return categories
-      .filter((c) => c.product_count > 0)
-      .sort((a, b) => b.product_count - a.product_count)
-  }
-
   const supabase = await createClient()
 
   // Fetch all categories
@@ -103,28 +79,6 @@ export async function createCategory(
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
   
-  const now = new Date().toISOString()
-
-  if (isMockMode()) {
-    const db = readMockDb()
-    const duplicate = db.categories.find((c: any) => c.slug === slug || c.name.toLowerCase() === name.toLowerCase())
-    if (duplicate) {
-      return { data: null, error: 'Category already exists' }
-    }
-
-    const newCategory: Category = {
-      id: `cat-${crypto.randomUUID()}`,
-      name,
-      slug,
-      description: description || null,
-      created_at: now
-    }
-
-    db.categories.push(newCategory)
-    writeMockDb(db)
-    return { data: newCategory, error: null }
-  }
-
   const supabase = await createAdminClient()
   const { data, error } = await supabase
     .from('categories')

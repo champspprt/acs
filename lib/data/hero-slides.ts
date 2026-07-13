@@ -1,5 +1,4 @@
-import { createClient, createAdminClient } from '@/lib/supabase/server'
-import { isMockMode, readMockDb, writeMockDb } from './mock-engine'
+import { createAdminClient, createPublicServerClient } from '@/lib/supabase/server'
 
 export interface HeroSlide {
   id: string
@@ -33,27 +32,7 @@ function mapSlide(dbSlide: any): HeroSlide {
 }
 
 export async function getHeroSlides(): Promise<HeroSlide[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const slides = db.hero_slides || []
-    return slides
-      .map((s: any) => ({
-        id: s.id,
-        image: s.image,
-        subtitle: s.subtitle,
-        titleLine1: s.title_line_1,
-        titleLine2: s.title_line_2,
-        description: s.description,
-        ctaText: s.cta_text,
-        ctaHref: s.cta_href,
-        secondaryCtaText: s.secondary_cta_text,
-        secondaryCtaHref: s.secondary_cta_href,
-        sortOrder: s.sort_order ?? 0
-      }))
-      .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
-  }
-
-  const supabase = createPublicServerClient() // wait, no cookie checking needed for public slides!
+  const supabase = createPublicServerClient()
   const { data, error } = await supabase
     .from('hero_slides')
     .select('*')
@@ -70,7 +49,6 @@ export async function getHeroSlides(): Promise<HeroSlide[]> {
 // Admin helper functions
 
 export async function adminCreateHeroSlide(payload: Omit<HeroSlide, 'id'>): Promise<{ data: HeroSlide | null; error: string | null }> {
-  const now = new Date().toISOString()
   const dbSlide = {
     image: payload.image,
     subtitle: payload.subtitle,
@@ -82,21 +60,6 @@ export async function adminCreateHeroSlide(payload: Omit<HeroSlide, 'id'>): Prom
     secondary_cta_text: payload.secondaryCtaText || null,
     secondary_cta_href: payload.secondaryCtaHref || null,
     sort_order: payload.sortOrder
-  }
-
-  if (isMockMode()) {
-    const db = readMockDb()
-    if (!db.hero_slides) db.hero_slides = []
-    
-    const newSlide = {
-      id: `slide-${crypto.randomUUID()}`,
-      ...dbSlide
-    }
-    
-    db.hero_slides.push(newSlide)
-    writeMockDb(db)
-    
-    return { data: mapSlide(newSlide), error: null }
   }
 
   const supabase = await createAdminClient()
@@ -129,21 +92,6 @@ export async function adminUpdateHeroSlide(
   if (payload.secondaryCtaHref !== undefined) dbUpdate.secondary_cta_href = payload.secondaryCtaHref || null
   if (payload.sortOrder !== undefined) dbUpdate.sort_order = payload.sortOrder
 
-  if (isMockMode()) {
-    const db = readMockDb()
-    const idx = db.hero_slides?.findIndex((s: any) => s.id === id) ?? -1
-    if (idx === -1) return { data: null, error: 'Slide not found' }
-
-    const updated = {
-      ...db.hero_slides[idx],
-      ...dbUpdate
-    }
-    db.hero_slides[idx] = updated
-    writeMockDb(db)
-
-    return { data: mapSlide(updated), error: null }
-  }
-
   const supabase = await createAdminClient()
   const { data, error } = await supabase
     .from('hero_slides')
@@ -160,15 +108,6 @@ export async function adminUpdateHeroSlide(
 }
 
 export async function adminDeleteHeroSlide(id: string): Promise<{ error: string | null }> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const initial = db.hero_slides?.length || 0
-    db.hero_slides = (db.hero_slides || []).filter((s: any) => s.id !== id)
-    if (db.hero_slides.length === initial) return { error: 'Slide not found' }
-    writeMockDb(db)
-    return { error: null }
-  }
-
   const supabase = await createAdminClient()
   const { error } = await supabase.from('hero_slides').delete().eq('id', id)
   if (error) {
@@ -176,34 +115,4 @@ export async function adminDeleteHeroSlide(id: string): Promise<{ error: string 
   }
 
   return { error: null }
-}
-
-// Client helper for static page dynamic rendering prevention
-function createPublicServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-
-  if (!url || !key) {
-    return {
-      from: () => ({
-        select: () => ({
-          order: () => Promise.resolve({ data: [], error: null })
-        })
-      })
-    } as any
-  }
-
-  const { createServerClient } = require('@supabase/ssr')
-  return createServerClient(
-    url,
-    key,
-    {
-      cookies: {
-        getAll() {
-          return []
-        },
-        setAll() {},
-      },
-    }
-  )
 }

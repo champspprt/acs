@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminAuthenticated } from '@/lib/auth'
-import { isMockMode } from '@/lib/data/mock-engine'
 
 export const revalidate = 0
 
@@ -18,16 +17,6 @@ export async function POST(request: Request) {
     }
 
     const fileKey = `products/${crypto.randomUUID()}-${filename}`
-
-    if (isMockMode()) {
-      // In mock mode, return mock credentials/uploadUrl
-      return NextResponse.json({
-        uploadUrl: '/api/admin/upload/mock',
-        fileUrl: `https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=600`, // Default fashion image
-        r2Key: fileKey,
-        isMock: true
-      })
-    }
 
     const supabase = await createClient()
     const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'
@@ -56,4 +45,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: err.message || 'Internal Server Error' }, { status: 500 })
   }
 }
-

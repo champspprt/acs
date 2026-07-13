@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { type Product, type ProductStatus, type Category, type Brand } from '@/types'
-import { isMockMode, readMockDb } from './mock-engine'
+import { type Product, type ProductStatus } from '@/types'
 
 export interface ProductFilters {
   categorySlug?: string;
@@ -14,65 +13,6 @@ export interface ProductFilters {
 }
 
 export async function getProducts(filters?: ProductFilters): Promise<Product[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    
-    // Perform simulated joins
-    let result = db.products.map((p: Product) => ({
-      ...p,
-      category: db.categories.find((c: Category) => c.id === p.category_id) || null,
-      brand: db.brands.find((b: Brand) => b.id === p.brand_id) || null
-    }))
-
-    // Filter status
-    if (filters?.status) {
-      result = result.filter((p: Product) => p.status === filters.status)
-    } else {
-      result = result.filter((p: Product) => ['available', 'reserved', 'sold'].includes(p.status))
-    }
-
-    // Filter Category Slug
-    if (filters?.categorySlug) {
-      result = result.filter((p: Product) => p.category?.slug === filters.categorySlug)
-    }
-
-    // Filter Brand Slug
-    if (filters?.brandSlug) {
-      result = result.filter((p: Product) => p.brand?.slug === filters.brandSlug)
-    }
-
-    // Filter Condition
-    if (filters?.condition) {
-      result = result.filter((p: Product) => p.condition === filters.condition)
-    }
-
-    // Filter Size
-    if (filters?.size) {
-      const sizeFilter = filters.size.toUpperCase()
-      result = result.filter((p: Product) => p.size?.toUpperCase() === sizeFilter)
-    }
-
-    // Filter Prices
-    if (filters?.minPrice !== undefined) {
-      result = result.filter((p: Product) => p.price >= filters.minPrice!)
-    }
-    if (filters?.maxPrice !== undefined) {
-      result = result.filter((p: Product) => p.price <= filters.maxPrice!)
-    }
-
-    // Sorting
-    if (filters?.sort === 'price_asc') {
-      result.sort((a: Product, b: Product) => a.price - b.price)
-    } else if (filters?.sort === 'price_desc') {
-      result.sort((a: Product, b: Product) => b.price - a.price)
-    } else {
-      // Default: Newest drops
-      result.sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    }
-
-    return result as Product[]
-  }
-
   const supabase = await createClient()
   
   let query = supabase
@@ -160,18 +100,6 @@ export async function getProducts(filters?: ProductFilters): Promise<Product[]> 
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const found = db.products.find((p: Product) => p.slug === slug)
-    if (!found) return null
-
-    return {
-      ...found,
-      category: db.categories.find((c: Category) => c.id === found.category_id) || null,
-      brand: db.brands.find((b: Brand) => b.id === found.brand_id) || null
-    } as Product
-  }
-
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
@@ -193,21 +121,6 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 }
 
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const result = db.products
-      .filter((p: Product) => p.status === 'available')
-      .map((p: Product) => ({
-        ...p,
-        category: db.categories.find((c: Category) => c.id === p.category_id) || null,
-        brand: db.brands.find((b: Brand) => b.id === p.brand_id) || null
-      }))
-      .sort((a: Product, b: Product) => b.view_count - a.view_count)
-      .slice(0, limit)
-
-    return result as Product[]
-  }
-
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
@@ -230,21 +143,6 @@ export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
 }
 
 export async function getNewArrivals(limit = 8): Promise<Product[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const result = db.products
-      .filter((p: Product) => p.status === 'available')
-      .map((p: Product) => ({
-        ...p,
-        category: db.categories.find((c: Category) => c.id === p.category_id) || null,
-        brand: db.brands.find((b: Brand) => b.id === p.brand_id) || null
-      }))
-      .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, limit)
-
-    return result as Product[]
-  }
-
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
@@ -273,34 +171,6 @@ export async function getSimilarProducts(
   limit = 4
 ): Promise<Product[]> {
   if (!categoryId) return []
-
-  if (isMockMode()) {
-    const db = readMockDb()
-    const available = db.products
-      .filter((p: Product) => p.status === 'available' && p.category_id === categoryId && p.id !== currentProductId)
-      .map((p: Product) => ({
-        ...p,
-        category: db.categories.find((c: Category) => c.id === p.category_id) || null,
-        brand: db.brands.find((b: Brand) => b.id === p.brand_id) || null
-      }))
-
-    // First pass: same category AND same size
-    let firstPass = size ? available.filter((p: Product) => p.size === size) : available
-    firstPass = firstPass.slice(0, limit)
-
-    if (firstPass.length >= limit) {
-      return firstPass as Product[]
-    }
-
-    // Second pass: fill up with items in same category regardless of size
-    const excludedIds = [currentProductId, ...firstPass.map((p: Product) => p.id)]
-    const remainingLimit = limit - firstPass.length
-    const secondPass = available
-      .filter((p: Product) => !excludedIds.includes(p.id))
-      .slice(0, remainingLimit)
-
-    return [...firstPass, ...secondPass] as Product[]
-  }
 
   const supabase = await createClient()
   
@@ -362,32 +232,6 @@ export async function getSimilarProducts(
 export async function searchProducts(queryText: string): Promise<Product[]> {
   if (!queryText.trim()) return []
 
-  if (isMockMode()) {
-    const db = readMockDb()
-    const term = queryText.toLowerCase()
-    
-    const result = db.products
-      .filter((p: Product) => ['available', 'reserved', 'sold'].includes(p.status))
-      .map((p: Product) => ({
-        ...p,
-        category: db.categories.find((c: Category) => c.id === p.category_id) || null,
-        brand: db.brands.find((b: Brand) => b.id === p.brand_id) || null
-      }))
-      .filter((p: Product) => {
-        return (
-          p.title.toLowerCase().includes(term) ||
-          (p.description && p.description.toLowerCase().includes(term)) ||
-          (p.color && p.color.toLowerCase().includes(term)) ||
-          (p.brand?.name && p.brand.name.toLowerCase().includes(term)) ||
-          (p.category?.name && p.category.name.toLowerCase().includes(term)) ||
-          (p.size && p.size.toLowerCase().includes(term))
-        )
-      })
-      .slice(0, 6)
-
-    return result as Product[]
-  }
-
   const supabase = await createClient()
   
   const { data, error } = await supabase
@@ -411,20 +255,6 @@ export async function searchProducts(queryText: string): Promise<Product[]> {
 }
 
 export async function getDraftProducts(limit = 4): Promise<Product[]> {
-  if (isMockMode()) {
-    const db = readMockDb()
-    const result = db.products
-      .filter((p: Product) => p.status === 'draft')
-      .map((p: Product) => ({
-        ...p,
-        category: db.categories.find((c: Category) => c.id === p.category_id) || null,
-        brand: db.brands.find((b: Brand) => b.id === p.brand_id) || null
-      }))
-      .slice(0, limit)
-
-    return result as Product[]
-  }
-
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
@@ -445,4 +275,3 @@ export async function getDraftProducts(limit = 4): Promise<Product[]> {
 
   return data as Product[]
 }
-
