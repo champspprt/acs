@@ -65,7 +65,7 @@ export async function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  if (!url || !key) {
+  if (!url) {
     return {
       from: () => ({
         select: () => ({
@@ -75,6 +75,12 @@ export async function createAdminClient() {
         })
       })
     } as any
+  }
+
+  // Fallback to user-authenticated client if service role key is missing or a placeholder
+  if (!key || key === 'your-supabase-service-role-key') {
+    console.warn('SUPABASE_SERVICE_ROLE_KEY is missing or is the default placeholder. Falling back to cookie-authenticated user client.')
+    return createClient()
   }
 
   return createServerClient(

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/server'
 import { isAdminAuthenticated } from '@/lib/auth'
 
 export const revalidate = 0
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
     const fileKey = `products/${crypto.randomUUID()}-${filename}`
 
-    const supabase = await createClient()
+    const supabase = await createAdminClient()
     const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'
 
     const { data, error } = await supabase.storage
