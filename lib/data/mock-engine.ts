@@ -5,8 +5,15 @@ const MOCK_DB_PATH = path.join(process.cwd(), 'lib', 'data', 'mock-db.json')
 
 export function isMockMode() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   const forceMock = process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
-  return forceMock || !url || url.includes('your-supabase')
+
+  const isPlaceholderUrl = !url || url.includes('your-supabase')
+  const isPlaceholderAnon = !anonKey || anonKey.includes('your-') || anonKey.includes('anon-key')
+  const isPlaceholderService = !serviceKey || serviceKey.includes('your-') || serviceKey.includes('service-role')
+
+  return forceMock || isPlaceholderUrl || isPlaceholderAnon || isPlaceholderService
 }
 
 export function readMockDb() {
