@@ -96,15 +96,18 @@ export interface UpdateProductPayload {
   size?: string | null
   color?: string | null
   status?: ProductStatus
+  images?: Array<{ url: string; r2_key: string; sort_order: number; is_primary: boolean }>
 }
 
 export async function adminUpdateProduct(
   id: string,
   payload: UpdateProductPayload
 ): Promise<{ data: Product | null; error: string | null }> {
+  const { images, ...productData } = payload
   const now = new Date().toISOString()
   const supabase = await createAdminClient()
-  const updateData: any = { ...payload, updated_at: now }
+  
+  const updateData: any = { ...productData, updated_at: now }
   if (payload.status === 'sold') updateData.sold_at = now
   if (payload.status === 'archived') updateData.archived_at = now
 
@@ -116,6 +119,38 @@ export async function adminUpdateProduct(
     .single()
 
   if (error) return { data: null, error: error.message }
+
+  // If images are provided in the payload, synchronize the product_images table
+  if (images !== undefined) {
+    // 1. Delete existing database references to images for this product
+    const { error: deleteError } = await supabase
+      .from('product_images')
+      .delete()
+      .eq('product_id', id)
+
+    if (deleteError) {
+      console.error('Error deleting old product images:', deleteError)
+    }
+
+    // 2. Insert the updated image rows
+    if (images.length > 0) {
+      const imageRows = images.map((img, i) => ({
+        product_id: id,
+        url: img.url,
+        r2_key: img.r2_key,
+        sort_order: img.sort_order ?? i,
+        is_primary: img.is_primary ?? i === 0,
+      }))
+      const { error: insertError } = await supabase
+        .from('product_images')
+        .insert(imageRows)
+
+      if (insertError) {
+        console.error('Error inserting new product images:', insertError)
+      }
+    }
+  }
+
   return { data: data as Product, error: null }
 }
 
