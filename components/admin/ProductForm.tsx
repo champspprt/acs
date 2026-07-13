@@ -37,6 +37,8 @@ export default function ProductForm({
   brands
 }: ProductFormProps) {
   const router = useRouter()
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencyCode = process.env.NEXT_PUBLIC_CURRENCY_CODE || 'NGN'
   const [submitting, setSubmitting] = useState(false)
   const [images, setImages] = useState<any[]>(
     initialData?.images?.map((img) => ({
@@ -354,7 +356,7 @@ export default function ProductForm({
             {/* Price */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-                Price (₦ NGN)
+                Price ({currencySymbol} {currencyCode})
               </label>
               <input
                 type="number"
