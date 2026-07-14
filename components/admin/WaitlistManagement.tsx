@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Search, Copy, Check, Trash2, ArrowLeft, RefreshCw, Mail, Phone } from 'lucide-react'
+import { Search, Copy, Check, Trash2, ArrowLeft, RefreshCw, Mail, Phone, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 
@@ -92,7 +92,7 @@ export default function WaitlistManagement({ initialWaitlist }: WaitlistManageme
       </div>
 
       {/* Waitlist List */}
-      <div className="border border-border/15 rounded-sm overflow-hidden bg-secondary/5">
+      <div className="border border-white/10 rounded-sm overflow-hidden bg-secondary/5 shadow-[0_0_22px_rgba(255,255,255,0.04)]">
         {/* Desktop View */}
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -208,8 +208,19 @@ export default function WaitlistManagement({ initialWaitlist }: WaitlistManageme
                   <span className="text-[9px] font-semibold uppercase tracking-wider text-foreground/45 block">
                     Requested drop
                   </span>
-                  <span className="font-bold uppercase text-[10px]">
-                    {entry.product ? entry.product.title : 'Deleted product'}
+                  <span className="font-bold uppercase text-[10px] block mt-0.5">
+                    {entry.product ? (
+                      <a
+                        href={`/shop/${entry.product.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline underline-offset-2 flex items-center gap-1.5 inline-flex"
+                      >
+                        {entry.product.title} <ExternalLink className="h-3 w-3 text-foreground/45" />
+                      </a>
+                    ) : (
+                      <span className="text-destructive/80 font-semibold">Deleted product</span>
+                    )}
                   </span>
                 </div>
 

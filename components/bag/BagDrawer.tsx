@@ -6,15 +6,52 @@ import { X, Trash2, ArrowRight, ShoppingBag } from 'lucide-react'
 import { useBagStore } from '@/store/useBagStore'
 import { useUIStore } from '@/store/useUIStore'
 import { AnimatePresence, motion } from 'framer-motion'
+import { toast } from 'sonner'
 
 export default function BagDrawer() {
   const { items, removeItem, clearBag } = useBagStore()
   const { bagOpen, setBagOpen } = useUIStore()
   const [mounted, setMounted] = useState(false)
+  const [checkingOut, setCheckingOut] = useState(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Validate cart items when drawer is opened
+  useEffect(() => {
+    if (bagOpen && items.length > 0) {
+      const validateCart = async () => {
+        try {
+          const res = await fetch('/api/products/validate-cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productIds: items.map((i) => i.product_id) })
+          })
+
+          if (res.ok) {
+            const { unavailableIds } = await res.json()
+            if (unavailableIds && unavailableIds.length > 0) {
+              unavailableIds.forEach((id: string) => {
+                const item = items.find((i) => i.product_id === id)
+                if (item) {
+                  toast.error(`"${item.title}" is no longer available and was removed from your bag.`, {
+                    duration: 5000
+                  })
+                  removeItem(id)
+                }
+              })
+            }
+          }
+        } catch (err) {
+          console.error('Error validating cart items:', err)
+        }
+      }
+      validateCart()
+    }
+    // We only run this when the bag opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bagOpen])
 
   // Disable body scroll when drawer is open
   useEffect(() => {
@@ -35,21 +72,61 @@ export default function BagDrawer() {
 
   const totalPrice = items.reduce((sum, item) => sum + item.price, 0)
 
-  const handleCheckout = () => {
-    if (items.length === 0) return
+  const handleCheckout = async () => {
+    if (items.length === 0 || checkingOut) return
 
-    const itemList = items
-      .map(
-        (item) =>
-          `• *${item.title}*${item.brand_name ? ` (${item.brand_name})` : ''} - ${item.size ? `Size ${item.size}` : 'OS'}: ${currencySymbol}${item.price.toLocaleString()}`
-      )
-      .join('\n')
+    setCheckingOut(true)
+    const toastId = toast.loading('Reserving your curated items...')
 
-    const message = `Hello! I would like to order the following 1-of-1 items:\n\n${itemList}\n\n*Total Amount:* ${currencySymbol}${totalPrice.toLocaleString()}\n\nPlease verify availability and let me know the payment details!`
+    try {
+      const res = await fetch('/api/products/reserve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productIds: items.map((i) => i.product_id) })
+      })
 
-    const whatsappUrl = `https://wa.me/${whatsappNumber.replace(/[^+\d]/g, '')}?text=${encodeURIComponent(message)}`
-    window.open(whatsappUrl, '_blank')
-  };
+      if (!res.ok) {
+        const errData = await res.json()
+        throw new Error(errData.error || 'Failed to reserve items')
+      }
+
+      toast.success('Items reserved! Redirecting to WhatsApp...', { id: toastId })
+
+      const itemList = items
+        .map(
+          (item) =>
+            `• *${item.title}*${item.brand_name ? ` (${item.brand_name})` : ''} - ${item.size ? `Size ${item.size}` : 'OS'}: ${currencySymbol}${item.price.toLocaleString()}`
+        )
+        .join('\n')
+
+      const message = `Hello! I would like to order the following 1-of-1 items:\n\n${itemList}\n\n*Total Amount:* ${currencySymbol}${totalPrice.toLocaleString()}\n\nPlease verify availability and let me know the payment details!`
+
+      const whatsappUrl = `https://wa.me/${whatsappNumber.replace(/[^+\d]/g, '')}?text=${encodeURIComponent(message)}`
+      window.open(whatsappUrl, '_blank')
+    } catch (err: any) {
+      toast.error(err.message || 'Some items in your cart are no longer available.', { id: toastId })
+      // Re-trigger validation to clean up the stale cart items
+      try {
+        const res = await fetch('/api/products/validate-cart', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productIds: items.map((i) => i.product_id) })
+        })
+        if (res.ok) {
+          const { unavailableIds } = await res.json()
+          if (unavailableIds && unavailableIds.length > 0) {
+            unavailableIds.forEach((id: string) => {
+              removeItem(id)
+            })
+          }
+        }
+      } catch (validationErr) {
+        console.error('Post-checkout validation failed:', validationErr)
+      }
+    } finally {
+      setCheckingOut(false)
+    }
+  }
 
   return (
     <AnimatePresence>
@@ -170,9 +247,10 @@ export default function BagDrawer() {
                   </button>
                   <button
                     onClick={handleCheckout}
-                    className="bg-foreground text-background text-xs font-semibold uppercase tracking-widest py-3 flex items-center justify-center gap-2 hover:bg-foreground/80 transition-colors"
+                    disabled={checkingOut}
+                    className="bg-foreground text-background text-xs font-semibold uppercase tracking-widest py-3 flex items-center justify-center gap-2 hover:bg-foreground/80 transition-colors disabled:opacity-50"
                   >
-                    Checkout <ArrowRight className="h-3 w-3" />
+                    {checkingOut ? 'Reserving...' : <>Checkout <ArrowRight className="h-3 w-3" /></>}
                   </button>
                 </div>
               </div>

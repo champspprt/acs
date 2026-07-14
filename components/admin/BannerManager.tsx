@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { Plus, Trash2, Edit, ArrowUp, ArrowDown, Upload, X, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { type HeroSlide } from '@/lib/data/hero-slides'
+import imageCompression from 'browser-image-compression'
 
 interface BannerManagerProps {
   initialSlides: HeroSlide[]
@@ -17,6 +18,40 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
   const [showModal, setShowModal] = useState(false)
   const [uploading, setUploading] = useState(false)
   const router = useRouter()
+
+  // Compression options state
+  const [maxSizeMB, setMaxSizeMB] = useState<number>(1.0)
+  const [maxWidthHeight, setMaxWidthHeight] = useState<number>(1920)
+  const [compressionMode, setCompressionMode] = useState<string>('standard') // 'high', 'balanced', 'standard', 'raw', 'custom'
+
+  // Load configuration from local storage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('upload_compression_config')
+      if (stored) {
+        const config = JSON.parse(stored)
+        if (config.mode) setCompressionMode(config.mode)
+        if (config.size !== undefined) setMaxSizeMB(config.size)
+        if (config.dimension !== undefined) setMaxWidthHeight(config.dimension)
+      }
+    } catch (err) {
+      console.error('Failed to load compression config:', err)
+    }
+  }, [])
+
+  const saveConfig = (mode: string, size: number, dimension: number) => {
+    setCompressionMode(mode)
+    setMaxSizeMB(size)
+    setMaxWidthHeight(dimension)
+    try {
+      localStorage.setItem(
+        'upload_compression_config',
+        JSON.stringify({ mode, size, dimension })
+      )
+    } catch (err) {
+      console.error('Failed to save compression config:', err)
+    }
+  }
 
   const handleOpenCreate = () => {
     setEditingSlide({
@@ -39,14 +74,43 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
     setShowModal(true)
   }
 
+  // Helper to rename filename extension to .webp
+  const renameToWebp = (name: string): string => {
+    const lastDot = name.lastIndexOf('.')
+    if (lastDot !== -1) {
+      return name.substring(0, lastDot) + '.webp'
+    }
+    return name + '.webp'
+  }
+
+  const compressImage = async (file: File): Promise<File> => {
+    if (!file.type.startsWith('image/') || compressionMode === 'raw') return file
+    try {
+      const options = {
+        maxSizeMB: maxSizeMB,
+        maxWidthOrHeight: maxWidthHeight,
+        useWebWorker: true,
+        fileType: 'image/webp' as any
+      }
+      const compressedBlob = await imageCompression(file, options)
+      const newName = renameToWebp(file.name)
+      return new File([compressedBlob], newName, { type: 'image/webp' })
+    } catch (err) {
+      console.warn('Compression failed, using original file:', err)
+      return file
+    }
+  }
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    let file = e.target.files?.[0]
     if (!file) return
 
     setUploading(true)
-    const toastId = toast.loading('Uploading slide background...')
+    const toastId = toast.loading('Compressing and uploading slide background...')
 
     try {
+      file = await compressImage(file)
+
       const signatureRes = await fetch('/api/admin/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -206,7 +270,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
         {slides.map((slide, idx) => (
           <div
             key={slide.id}
-            className="group relative border border-border/15 p-4 rounded-sm bg-secondary/5 flex flex-col justify-between space-y-4"
+            className="group relative border border-white/10 p-4 rounded-sm bg-secondary/5 flex flex-col justify-between space-y-4 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.06)] transition-all duration-300"
           >
             {/* Slide Visual Mock card */}
             <div className="relative aspect-[16/9] w-full bg-zinc-950 overflow-hidden rounded-sm border border-border/10">
@@ -399,6 +463,47 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                       </div>
                     )}
                   </div>
+                  
+                  {/* Compression Options panel */}
+                  <div className="p-2.5 border border-border/20 bg-secondary/5 rounded-sm grid grid-cols-2 gap-2 text-xs">
+                    <div className="space-y-1">
+                      <label className="text-[8px] font-bold uppercase text-foreground/50 block">Compression</label>
+                      <select
+                        value={compressionMode}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          if (val === 'high') saveConfig('high', 0.2, 1080)
+                          else if (val === 'balanced') saveConfig('balanced', 0.5, 1920)
+                          else if (val === 'standard') saveConfig('standard', 1.0, 1920)
+                          else if (val === 'raw') saveConfig('raw', 5.0, 3840)
+                          else saveConfig('custom', maxSizeMB, maxWidthHeight)
+                        }}
+                        className="w-full bg-secondary/20 border border-border/25 px-1.5 py-1 text-[10px] outline-none focus:border-foreground/30 rounded-sm cursor-pointer font-semibold"
+                      >
+                        <option value="high">High (0.2MB)</option>
+                        <option value="balanced">Balanced (0.5MB)</option>
+                        <option value="standard">Standard (1.0MB)</option>
+                        <option value="raw">Raw (No Comp)</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      <label className="text-[8px] font-bold uppercase text-foreground/50 block">Max Size Limit</label>
+                      <div className="flex gap-1 items-center">
+                        <input
+                          type="number"
+                          step="0.1"
+                          disabled={compressionMode === 'raw'}
+                          value={maxSizeMB}
+                          onChange={(e) => saveConfig('custom', parseFloat(e.target.value) || 1.0, maxWidthHeight)}
+                          className="w-14 bg-secondary/20 border border-border/25 px-1.5 py-0.5 text-[10px] outline-none focus:border-foreground/30 rounded-sm disabled:opacity-50 font-semibold"
+                        />
+                        <span className="text-[9px] text-foreground/50 font-semibold uppercase">MB</span>
+                      </div>
+                    </div>
+                  </div>
+
                   <input
                     type="file"
                     accept="image/*"

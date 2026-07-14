@@ -31,6 +31,12 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
   const videoRef = useRef<HTMLVideoElement>(null)
   const mediaStreamRef = useRef<MediaStream | null>(null)
 
+  // Compression options state
+  const [showSettings, setShowSettings] = useState(false)
+  const [maxSizeMB, setMaxSizeMB] = useState<number>(1.0)
+  const [maxWidthHeight, setMaxWidthHeight] = useState<number>(1920)
+  const [compressionMode, setCompressionMode] = useState<string>('standard') // 'high', 'balanced', 'standard', 'raw', 'custom'
+
   // Clean up camera stream if component unmounts while modal is active
   useEffect(() => {
     return () => {
@@ -40,16 +46,57 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
     }
   }, [])
 
-  // Compress helper
+  // Load configuration from local storage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('upload_compression_config')
+      if (stored) {
+        const config = JSON.parse(stored)
+        if (config.mode) setCompressionMode(config.mode)
+        if (config.size !== undefined) setMaxSizeMB(config.size)
+        if (config.dimension !== undefined) setMaxWidthHeight(config.dimension)
+      }
+    } catch (err) {
+      console.error('Failed to load compression config:', err)
+    }
+  }, [])
+
+  const saveConfig = (mode: string, size: number, dimension: number) => {
+    setCompressionMode(mode)
+    setMaxSizeMB(size)
+    setMaxWidthHeight(dimension)
+    try {
+      localStorage.setItem(
+        'upload_compression_config',
+        JSON.stringify({ mode, size, dimension })
+      )
+    } catch (err) {
+      console.error('Failed to save compression config:', err)
+    }
+  }
+
+  // Helper to rename filename extension to .webp
+  const renameToWebp = (name: string): string => {
+    const lastDot = name.lastIndexOf('.')
+    if (lastDot !== -1) {
+      return name.substring(0, lastDot) + '.webp'
+    }
+    return name + '.webp'
+  }
+
+  // Compress helper converting format to WebP
   const compressImage = async (file: File): Promise<File> => {
-    if (!file.type.startsWith('image/')) return file
+    if (!file.type.startsWith('image/') || compressionMode === 'raw') return file
     try {
       const options = {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1920,
-        useWebWorker: true
+        maxSizeMB: maxSizeMB,
+        maxWidthOrHeight: maxWidthHeight,
+        useWebWorker: true,
+        fileType: 'image/webp' as any
       }
-      return await imageCompression(file, options)
+      const compressedBlob = await imageCompression(file, options)
+      const newName = renameToWebp(file.name)
+      return new File([compressedBlob], newName, { type: 'image/webp' })
     } catch (err) {
       console.warn('Compression failed, using original file:', err)
       return file
@@ -253,13 +300,66 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-          Product Images
-        </label>
-        <span className="text-[10px] text-foreground/45 uppercase font-medium">
-          {images.length} uploaded (First is cover)
-        </span>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
+              Product Images
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowSettings(!showSettings)}
+              className="text-[9px] font-bold uppercase text-foreground/45 hover:text-foreground border border-border/20 px-2 py-0.5 rounded-sm transition-all cursor-pointer"
+            >
+              Settings
+            </button>
+          </div>
+          <span className="text-[10px] text-foreground/45 uppercase font-medium">
+            {images.length} uploaded (First is cover)
+          </span>
+        </div>
+
+        {/* Compression Options panel */}
+        {showSettings && (
+          <div className="p-3 border border-border/20 bg-secondary/5 rounded-sm grid grid-cols-2 gap-3 text-xs">
+            <div className="space-y-1">
+              <label className="text-[9px] font-bold uppercase text-foreground/50 block">Compression Level</label>
+              <select
+                value={compressionMode}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === 'high') saveConfig('high', 0.2, 1080)
+                  else if (val === 'balanced') saveConfig('balanced', 0.5, 1920)
+                  else if (val === 'standard') saveConfig('standard', 1.0, 1920)
+                  else if (val === 'raw') saveConfig('raw', 5.0, 3840)
+                  else saveConfig('custom', maxSizeMB, maxWidthHeight)
+                }}
+                className="w-full bg-secondary/20 border border-border/25 px-2 py-1.5 text-xs outline-none focus:border-foreground/30 rounded-sm cursor-pointer font-semibold"
+              >
+                <option value="high">High Optimization (Max 0.2MB, 1080px)</option>
+                <option value="balanced">Balanced (Max 0.5MB, 1920px)</option>
+                <option value="standard">Standard (Max 1.0MB, 1920px)</option>
+                <option value="raw">Raw / Original (No Compression)</option>
+                <option value="custom">Custom Settings</option>
+              </select>
+            </div>
+            
+            <div className="space-y-1">
+              <label className="text-[9px] font-bold uppercase text-foreground/50 block">Max Size Limit</label>
+              <div className="flex gap-1.5 items-center">
+                <input
+                  type="number"
+                  step="0.1"
+                  disabled={compressionMode === 'raw'}
+                  value={maxSizeMB}
+                  onChange={(e) => saveConfig('custom', parseFloat(e.target.value) || 1.0, maxWidthHeight)}
+                  className="w-20 bg-secondary/20 border border-border/25 px-2 py-1 text-xs outline-none focus:border-foreground/30 rounded-sm disabled:opacity-50 font-semibold"
+                />
+                <span className="text-[10px] text-foreground/50 uppercase font-semibold">MB</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Grid of uploaded images */}

@@ -102,13 +102,13 @@ export default async function AdminDashboard() {
           return (
             <div
               key={stat.name}
-              className="border border-border/15 p-6 rounded-sm bg-secondary/5 relative overflow-hidden"
+              className="border border-white/10 p-6 rounded-sm bg-secondary/10 relative overflow-hidden transition-all duration-300 hover:border-white/20 hover:-translate-y-0.5 group shadow-[0_0_15px_rgba(255,255,255,0.04)] hover:shadow-[0_0_22px_rgba(255,255,255,0.08)]"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider font-bold text-foreground/45">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-foreground/45 group-hover:text-foreground/60 transition-colors">
                   {stat.name}
                 </span>
-                <Icon className="h-4 w-4 text-foreground/40" />
+                <Icon className="h-4 w-4 text-foreground/40 group-hover:text-foreground/75 transition-colors" />
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-2xl font-black tracking-tight">{stat.value}</span>
@@ -136,16 +136,16 @@ export default async function AdminDashboard() {
             </Link>
           </div>
 
-          <div className="border border-border/15 rounded-sm overflow-hidden divide-y divide-border/10 bg-secondary/5">
+          <div className="border border-white/10 rounded-sm overflow-hidden divide-y divide-white/5 bg-secondary/5 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-all duration-300">
             {recentProducts.length === 0 ? (
               <div className="p-8 text-center text-xs text-foreground/45 uppercase font-bold">
                 No items in inventory
               </div>
             ) : (
               recentProducts.map((product) => (
-                <div key={product.id} className="p-4 flex items-center justify-between text-xs hover:bg-secondary/10 transition-colors">
-                  <div className="space-y-1">
-                    <span className="font-bold uppercase tracking-wider block">
+                <div key={product.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-secondary/10 transition-colors">
+                  <div className="space-y-1 min-w-0">
+                    <span className="font-bold uppercase tracking-wider block truncate">
                       {product.title}
                     </span>
                     <div className="flex items-center gap-2 text-[9px] font-bold text-foreground/45 uppercase tracking-widest">
@@ -154,23 +154,23 @@ export default async function AdminDashboard() {
                       <span>{currencySymbol}{product.price.toLocaleString()}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
                         product.status === 'available'
-                          ? 'bg-green-500/10 text-green-500'
+                          ? 'bg-green-500/10 text-green-500 border border-green-500/15'
                           : product.status === 'sold'
-                          ? 'bg-destructive/10 text-destructive'
+                          ? 'bg-destructive/10 text-destructive border border-destructive/15'
                           : product.status === 'reserved'
-                          ? 'bg-amber-500/10 text-amber-500'
-                          : 'bg-foreground/10 text-foreground/60'
+                          ? 'bg-amber-500/10 text-amber-500 border border-amber-500/15'
+                          : 'bg-foreground/10 text-foreground/60 border border-foreground/15'
                       }`}
                     >
                       {product.status}
                     </span>
                     <Link
                       href={`/admin/products/${product.id}/edit`}
-                      className="text-[10px] font-bold uppercase tracking-widest border border-border/40 px-2.5 py-1 hover:bg-foreground hover:text-background hover:border-foreground transition-all rounded-sm"
+                      className="text-[10px] font-bold uppercase tracking-widest border border-border/40 px-2.5 py-1.5 hover:bg-foreground hover:text-background hover:border-foreground transition-all rounded-sm text-center"
                     >
                       Edit
                     </Link>
@@ -190,7 +190,7 @@ export default async function AdminDashboard() {
             </span>
           </div>
 
-          <div className="border border-border/15 rounded-sm overflow-hidden divide-y divide-border/10 bg-secondary/5">
+          <div className="border border-white/10 rounded-sm overflow-hidden divide-y divide-white/5 bg-secondary/5 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-all duration-300">
             {recentWaitlist.length === 0 ? (
               <div className="p-8 text-center text-xs text-foreground/45 uppercase font-bold">
                 No active waitlist requests

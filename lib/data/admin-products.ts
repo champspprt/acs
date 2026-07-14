@@ -122,6 +122,29 @@ export async function adminUpdateProduct(
 
   // If images are provided in the payload, synchronize the product_images table
   if (images !== undefined) {
+    // A. Fetch existing product images to compare and delete removed ones from storage
+    const { data: existingImages } = await supabase
+      .from('product_images')
+      .select('r2_key')
+      .eq('product_id', id)
+
+    if (existingImages && existingImages.length > 0) {
+      const newKeys = new Set(images.map((img) => img.r2_key))
+      const keysToDelete = existingImages
+        .map((img: any) => img.r2_key)
+        .filter((key: any) => key && !newKeys.has(key))
+
+      if (keysToDelete.length > 0) {
+        const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'
+        const { error: storageDeleteError } = await supabase.storage
+          .from(bucketName)
+          .remove(keysToDelete)
+        if (storageDeleteError) {
+          console.error('Error deleting old product images from storage on update:', storageDeleteError)
+        }
+      }
+    }
+
     // 1. Delete existing database references to images for this product
     const { error: deleteError } = await supabase
       .from('product_images')
@@ -158,6 +181,30 @@ export async function adminUpdateProduct(
 
 export async function adminDeleteProduct(id: string): Promise<{ error: string | null }> {
   const supabase = await createAdminClient()
+
+  // 1. Fetch old images to delete from Storage
+  const { data: images, error: fetchError } = await supabase
+    .from('product_images')
+    .select('r2_key')
+    .eq('product_id', id)
+
+  if (fetchError) {
+    console.error('Error fetching product images for deletion:', fetchError)
+  }
+
+  // 2. Delete the actual media files from Storage
+  if (images && images.length > 0) {
+    const keys = images.map((img: any) => img.r2_key).filter(Boolean)
+    if (keys.length > 0) {
+      const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'
+      const { error: storageError } = await supabase.storage.from(bucketName).remove(keys)
+      if (storageError) {
+        console.error('Error deleting product images from storage:', storageError)
+      }
+    }
+  }
+
+  // 3. Delete the product database row (this cascades and deletes DB rows in product_images too)
   const { error } = await supabase.from('products').delete().eq('id', id)
   if (error) return { error: error.message }
   return { error: null }

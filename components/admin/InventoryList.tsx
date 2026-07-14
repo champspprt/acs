@@ -103,12 +103,12 @@ export default function InventoryList({
         </div>
 
         {/* Status Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
+        <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-1.5 -mb-1.5 md:pb-0 md:mb-0 whitespace-nowrap [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex-nowrap">
           {statuses.map((status) => (
             <button
               key={status}
               onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border rounded-sm transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border rounded-sm transition-all cursor-pointer flex-shrink-0 inline-block ${
                 statusFilter === status
                   ? 'bg-foreground text-background border-foreground'
                   : 'border-border/15 text-foreground/60 hover:border-foreground/30 hover:text-foreground'
@@ -120,8 +120,7 @@ export default function InventoryList({
         </div>
       </div>
 
-      {/* Inventory Table / Cards list */}
-      <div className="border border-border/15 rounded-sm overflow-hidden bg-secondary/5">
+      <div className="border border-white/10 rounded-sm overflow-hidden bg-secondary/5 shadow-[0_0_22px_rgba(255,255,255,0.04)]">
         {/* Desktop View */}
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -272,9 +271,16 @@ export default function InventoryList({
                           {currencySymbol}{product.price.toLocaleString()}
                         </span>
                       </div>
-                      <div className="flex justify-between items-center text-[10px]">
-                        <span className="text-foreground/60 uppercase font-semibold">
-                          {product.brand?.name || 'Generic'} • {product.size || 'OS'}
+                      <div className="flex items-center gap-1.5 flex-wrap text-[9px] font-bold text-foreground/45 uppercase tracking-wider">
+                        <span>{product.brand?.name || 'Generic'}</span>
+                        <span>•</span>
+                        <span>{product.category?.name || 'Uncategorized'}</span>
+                        <span>•</span>
+                        <span>{product.size || 'OS'}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-[10px] pt-1">
+                        <span className="text-foreground/50 font-semibold uppercase">
+                          Cond: {product.condition} • {product.color || 'Curated'}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider ${
@@ -284,7 +290,9 @@ export default function InventoryList({
                               ? 'bg-destructive/10 text-destructive border border-destructive/15'
                               : product.status === 'reserved'
                               ? 'bg-amber-500/10 text-amber-500 border border-amber-500/15'
-                              : 'bg-foreground/10 text-foreground/70'
+                              : product.status === 'archived'
+                              ? 'bg-foreground/5 text-foreground/45 border border-border/20'
+                              : 'bg-foreground/10 text-foreground/70 border border-foreground/15'
                           }`}
                         >
                           {product.status}
@@ -297,26 +305,29 @@ export default function InventoryList({
                     <span className="text-[10px] text-foreground/45 font-bold uppercase tracking-widest">
                       Views: {product.view_count}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       {product.status !== 'draft' && product.status !== 'archived' && (
                         <Link
                           href={`/shop/${product.slug}`}
                           target="_blank"
-                          className="p-2 border border-border/30 rounded-sm hover:bg-secondary/40 text-foreground/60"
+                          className="p-2.5 border border-border/25 rounded-sm hover:bg-secondary/40 text-foreground/60 transition-colors"
+                          title="View Storefront"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
                       )}
                       <Link
                         href={`/admin/products/${product.id}/edit`}
-                        className="p-2 border border-border/30 rounded-sm hover:bg-secondary/40 text-foreground/60"
+                        className="p-2.5 border border-border/25 rounded-sm hover:bg-secondary/40 text-foreground/60 transition-colors"
+                        title="Edit Item"
                       >
                         <Edit className="h-3.5 w-3.5" />
                       </Link>
                       <button
                         onClick={() => handleDelete(product.id, product.title)}
                         disabled={deletingId === product.id}
-                        className="p-2 border border-border/30 rounded-sm hover:bg-destructive/10 hover:text-destructive text-foreground/40 cursor-pointer"
+                        className="p-2.5 border border-border/25 rounded-sm hover:bg-destructive/10 hover:text-destructive text-foreground/40 transition-colors cursor-pointer"
+                        title="Delete Item"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

@@ -11,12 +11,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { filename, contentType } = await request.json()
+    const { filename, contentType, existingKey } = await request.json()
     if (!filename || !contentType) {
       return NextResponse.json({ error: 'Missing filename or contentType' }, { status: 400 })
     }
 
-    const fileKey = `products/${crypto.randomUUID()}-${filename}`
+    const fileKey = existingKey || `products/${crypto.randomUUID()}-${filename}`
 
     const supabase = await createAdminClient()
     const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'

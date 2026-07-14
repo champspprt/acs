@@ -11,6 +11,7 @@ import {
   CheckCircle2, 
   RefreshCw 
 } from 'lucide-react'
+import StorageFileManager from '@/components/admin/StorageFileManager'
 
 export const revalidate = 0
 
@@ -136,7 +137,7 @@ export default async function AdminStoragePage() {
       </div>
 
       {/* Warning/Status Info Banner */}
-      <div className="border border-border/15 p-4 rounded-sm bg-secondary/5 flex items-start gap-3">
+      <div className="border border-white/10 p-4 rounded-sm bg-secondary/5 flex items-start gap-3 shadow-[0_0_15px_rgba(255,255,255,0.03)]">
         {percentageOfLimit > 85 ? (
           <>
             <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
@@ -166,7 +167,7 @@ export default async function AdminStoragePage() {
           <h2 className="text-sm font-black uppercase tracking-wider">Buckets Allocation</h2>
         </div>
 
-        <div className="border border-border/15 rounded-sm overflow-hidden bg-secondary/5">
+        <div className="border border-white/10 rounded-sm overflow-hidden bg-secondary/5 shadow-[0_0_22px_rgba(255,255,255,0.04)]">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -213,6 +214,9 @@ export default async function AdminStoragePage() {
           </div>
         </div>
       </div>
+
+      {/* Storage Files Grid Explorer */}
+      <StorageFileManager />
     </div>
   )
 }

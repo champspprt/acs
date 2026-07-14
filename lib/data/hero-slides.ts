@@ -76,10 +76,42 @@ export async function adminCreateHeroSlide(payload: Omit<HeroSlide, 'id'>): Prom
   return { data: mapSlide(data), error: null }
 }
 
+function getStorageKeyFromUrl(url: string, bucketName: string = 'product-images'): string | null {
+  if (!url) return null
+  const marker = `/${bucketName}/`
+  const index = url.indexOf(marker)
+  if (index !== -1) {
+    return decodeURIComponent(url.substring(index + marker.length))
+  }
+  return null
+}
+
 export async function adminUpdateHeroSlide(
   id: string,
   payload: Partial<HeroSlide>
 ): Promise<{ data: HeroSlide | null; error: string | null }> {
+  const supabase = await createAdminClient()
+
+  // If the image is being updated, we check if we should delete the old image
+  if (payload.image !== undefined) {
+    const { data: oldSlide } = await supabase
+      .from('hero_slides')
+      .select('image')
+      .eq('id', id)
+      .maybeSingle()
+
+    if (oldSlide?.image && oldSlide.image !== payload.image) {
+      const oldKey = getStorageKeyFromUrl(oldSlide.image)
+      if (oldKey) {
+        const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'
+        const { error: storageError } = await supabase.storage.from(bucketName).remove([oldKey])
+        if (storageError) {
+          console.error('Error deleting old hero slide image from storage:', storageError)
+        }
+      }
+    }
+  }
+
   const dbUpdate: any = {}
   if (payload.image !== undefined) dbUpdate.image = payload.image
   if (payload.subtitle !== undefined) dbUpdate.subtitle = payload.subtitle
@@ -92,7 +124,6 @@ export async function adminUpdateHeroSlide(
   if (payload.secondaryCtaHref !== undefined) dbUpdate.secondary_cta_href = payload.secondaryCtaHref || null
   if (payload.sortOrder !== undefined) dbUpdate.sort_order = payload.sortOrder
 
-  const supabase = await createAdminClient()
   const { data, error } = await supabase
     .from('hero_slides')
     .update(dbUpdate)
@@ -109,6 +140,25 @@ export async function adminUpdateHeroSlide(
 
 export async function adminDeleteHeroSlide(id: string): Promise<{ error: string | null }> {
   const supabase = await createAdminClient()
+
+  // 1. Fetch slide to get image URL for storage cleanup
+  const { data: slide } = await supabase
+    .from('hero_slides')
+    .select('image')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (slide?.image) {
+    const key = getStorageKeyFromUrl(slide.image)
+    if (key) {
+      const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'product-images'
+      const { error: storageError } = await supabase.storage.from(bucketName).remove([key])
+      if (storageError) {
+        console.error('Error deleting hero slide image from storage:', storageError)
+      }
+    }
+  }
+
   const { error } = await supabase.from('hero_slides').delete().eq('id', id)
   if (error) {
     return { error: error.message }

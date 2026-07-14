@@ -60,7 +60,7 @@ export default function Header() {
               <img
                 src="/logo.png"
                 alt="ACS Logo"
-                className="h-8 w-auto object-contain invert dark:invert-0 transition-all"
+                className="h-8 w-auto object-contain invert dark:invert-0 transition-all duration-300 ease-in-out"
               />
             </Link>
           </div>
