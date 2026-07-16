@@ -54,6 +54,7 @@ function DroppingSoonCard({ product }: { product: Product }) {
   const [isNotifying, setIsNotifying] = useState(false)
   const [subscribed, setSubscribed] = useState(false)
   const [showForm, setShowForm] = useState(false)
+  const [isRevealed, setIsRevealed] = useState(false)
 
   const primaryImage = product.images?.find((img) => img.is_primary) || product.images?.[0]
   const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
@@ -89,19 +90,27 @@ function DroppingSoonCard({ product }: { product: Product }) {
   return (
     <div className="group relative flex flex-col space-y-3">
       {/* Image with blur overlay */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-secondary rounded-sm border border-border/10">
+      <div 
+        onClick={() => setIsRevealed(!isRevealed)}
+        className="relative aspect-[3/4] w-full overflow-hidden bg-secondary rounded-sm border border-border/10 cursor-pointer select-none"
+      >
         {primaryImage && (
           <Image
             src={primaryImage.url}
             alt={product.title}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover blur-[6px] scale-105 transition-all duration-500 group-hover:blur-[3px]"
+            className={`object-cover scale-105 transition-all duration-500 ${
+              isRevealed ? 'blur-none' : 'blur-[6px] group-hover:blur-[3px]'
+            }`}
           />
         )}
 
         {/* Glass overlay */}
-        <div className="absolute inset-0 bg-background/30 dark:bg-background/50 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 space-y-3">
+        <div 
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-0 bg-background/30 dark:bg-background/50 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 space-y-3"
+        >
           <div className="bg-background/80 dark:bg-background/90 backdrop-blur-sm rounded-lg p-4 text-center space-y-3 w-full max-w-[180px] border border-border/20 shadow-lg">
             <Eye className="h-5 w-5 mx-auto text-foreground/50" />
             <span className="text-[9px] font-bold uppercase tracking-widest text-foreground/60 block">

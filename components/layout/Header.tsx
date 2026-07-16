@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Search, ShoppingBag, Heart, Sun, Moon, Menu, X } from 'lucide-react'
+import { Search, Heart, Sun, Moon, Menu, X } from 'lucide-react'
 import { useTheme } from '@/components/providers/ThemeProvider'
-import { useBagStore } from '@/store/useBagStore'
 import { useWishlistStore } from '@/store/useWishlistStore'
 import { useUIStore } from '@/store/useUIStore'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -13,9 +12,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 export default function Header() {
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
-  const { items: bagItems } = useBagStore()
   const { items: wishlistItems } = useWishlistStore()
-  const { setBagOpen, setSearchOpen } = useUIStore()
+  const { setSearchOpen } = useUIStore()
   
   const [scrolled, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -35,7 +33,6 @@ export default function Header() {
     setMobileMenuOpen(false)
   }, [pathname])
 
-  const bagCount = mounted ? bagItems.length : 0
   const wishlistCount = mounted ? wishlistItems.length : 0
 
   const navLinks = [
@@ -47,11 +44,7 @@ export default function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
-          scrolled
-            ? 'border-b border-border/40 bg-background/80 backdrop-blur-md'
-            : 'bg-transparent'
-        }`}
+        className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md transition-all duration-300"
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Logo */}
@@ -104,7 +97,7 @@ export default function Header() {
             {/* Dark Mode Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none"
+              className="hidden sm:inline-flex p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -113,7 +106,7 @@ export default function Header() {
             {/* Wishlist Link */}
             <Link
               href="/wishlist"
-              className="p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none relative"
+              className="hidden sm:inline-flex p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none relative"
               aria-label="Wishlist"
             >
               <Heart className="h-5 w-5" />
@@ -124,19 +117,7 @@ export default function Header() {
               )}
             </Link>
 
-            {/* Bag Button */}
-            <button
-              onClick={() => setBagOpen(true)}
-              className="p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none relative"
-              aria-label="Open cart"
-            >
-              <ShoppingBag className="h-5 w-5" />
-              {bagCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[9px] font-bold text-background animate-fade-in">
-                  {bagCount}
-                </span>
-              )}
-            </button>
+
 
             {/* Mobile Menu Button */}
             <button
@@ -170,6 +151,31 @@ export default function Header() {
                   {link.name}
                 </Link>
               ))}
+
+              {/* Wishlist Link inside mobile menu */}
+              <Link
+                href="/wishlist"
+                className="flex items-center justify-between text-base font-semibold tracking-wide text-foreground/80 hover:text-foreground py-2 border-b border-border/45 sm:hidden"
+              >
+                <span>Wishlist</span>
+                <div className="flex items-center gap-2">
+                  <Heart className="h-5 w-5 text-foreground/60" />
+                  {wishlistCount > 0 && (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </div>
+              </Link>
+
+              {/* Theme Toggle Button inside mobile menu */}
+              <button
+                onClick={toggleTheme}
+                className="flex items-center justify-between text-base font-semibold tracking-wide text-foreground/80 hover:text-foreground py-2 text-left sm:hidden"
+              >
+                <span>Theme</span>
+                {theme === 'dark' ? <Sun className="h-5 w-5 text-foreground/60" /> : <Moon className="h-5 w-5 text-foreground/60" />}
+              </button>
             </div>
           </motion.div>
         )}

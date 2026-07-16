@@ -16,6 +16,13 @@ interface SizeFilteredSectionsProps {
 export default function SizeFilteredSections({ newArrivals, featuredProducts }: SizeFilteredSectionsProps) {
   const [sizeFilter, setSizeFilter] = useState<string | null>(null)
 
+  const availableSizes = useMemo(() => {
+    const sizes = new Set<string>()
+    newArrivals.forEach((p) => p.size && sizes.add(p.size.toUpperCase()))
+    featuredProducts.forEach((p) => p.size && sizes.add(p.size.toUpperCase()))
+    return Array.from(sizes)
+  }, [newArrivals, featuredProducts])
+
   const filteredArrivals = useMemo(() => {
     if (!sizeFilter) return newArrivals
     return newArrivals.filter((p) => p.size?.toUpperCase() === sizeFilter.toUpperCase())
@@ -29,7 +36,7 @@ export default function SizeFilteredSections({ newArrivals, featuredProducts }: 
   return (
     <>
       {/* Size Filter Bar */}
-      <ShopBySize onSizeChange={setSizeFilter} />
+      <ShopBySize onSizeChange={setSizeFilter} availableSizes={availableSizes} />
 
       {/* New Arrivals (filtered) */}
       {filteredArrivals.length > 0 ? (

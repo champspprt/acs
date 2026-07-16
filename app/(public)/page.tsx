@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import HeroSlider from '@/components/home/HeroSlider'
+import AnnouncementMarquee from '@/components/home/AnnouncementMarquee'
 import FeaturedCollections from '@/components/home/FeaturedCollections'
 import BrandStory from '@/components/home/BrandStory'
 import DroppingSoon from '@/components/home/DroppingSoon'
@@ -53,6 +54,9 @@ export default function Home() {
       <Suspense fallback={<div className="min-h-[85vh] w-full bg-zinc-950 animate-pulse" />}>
         <HeroSliderSection />
       </Suspense>
+
+      {/* Infinite scrolling announcement marquee */}
+      <AnnouncementMarquee />
 
       {/* 2. Featured Collections Grid */}
       <Suspense fallback={<CollectionsSkeleton />}>

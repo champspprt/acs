@@ -6,11 +6,12 @@ import AnimateOnScroll from './AnimateOnScroll'
 interface ShopBySizeProps {
   onSizeChange: (size: string | null) => void
   initialSize?: string | null
+  availableSizes?: string[]
 }
 
 const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'OS']
 
-export default function ShopBySize({ onSizeChange, initialSize = null }: ShopBySizeProps) {
+export default function ShopBySize({ onSizeChange, initialSize = null, availableSizes }: ShopBySizeProps) {
   const [activeSize, setActiveSize] = useState<string | null>(initialSize)
   const [mounted, setMounted] = useState(false)
 
@@ -35,19 +36,25 @@ export default function ShopBySize({ onSizeChange, initialSize = null }: ShopByS
               Shop by Size
             </span>
             <div className="flex flex-wrap gap-2">
-              {sizes.map((size) => (
-                <button
-                  key={size}
-                  onClick={() => handleSelect(size)}
-                  className={`min-w-[40px] px-3 py-2 text-[10px] font-bold uppercase tracking-wider border rounded-sm transition-all duration-200 ${
-                    activeSize === size
-                      ? 'bg-foreground text-background border-foreground shadow-sm'
-                      : 'border-border/30 text-foreground/60 hover:border-foreground/40 hover:text-foreground'
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
+              {sizes.map((size) => {
+                const hasStock = !availableSizes || availableSizes.includes(size.toUpperCase())
+                return (
+                  <button
+                    key={size}
+                    onClick={() => handleSelect(size)}
+                    disabled={!hasStock}
+                    className={`min-w-[40px] px-3 py-2 text-[10px] font-bold uppercase tracking-wider border rounded-sm transition-all duration-200 ${
+                      activeSize === size
+                        ? 'bg-foreground text-background border-foreground shadow-sm'
+                        : !hasStock
+                        ? 'border-border/10 text-foreground/20 cursor-not-allowed opacity-30 bg-secondary/20'
+                        : 'border-border/30 text-foreground/60 hover:border-foreground/40 hover:text-foreground'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                )
+              })}
               {activeSize && (
                 <button
                   onClick={() => { setActiveSize(null); onSizeChange(null) }}

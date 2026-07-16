@@ -3,12 +3,10 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { X, ShoppingBag, Heart, ArrowRight, ShieldCheck } from 'lucide-react'
+import { X, Heart, ArrowRight, ShieldCheck, MessageCircle } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { type Product } from '@/types'
-import { useBagStore } from '@/store/useBagStore'
 import { useWishlistStore } from '@/store/useWishlistStore'
-import { useUIStore } from '@/store/useUIStore'
 import { toast } from 'sonner'
 
 interface QuickViewModalProps {
@@ -18,10 +16,9 @@ interface QuickViewModalProps {
 }
 
 export default function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps) {
-  const { addItem, items: bagItems } = useBagStore()
   const { items: wishlistItems, toggleItem } = useWishlistStore()
-  const { setBagOpen } = useUIStore()
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
+  const [isReserving, setIsReserving] = useState(false)
 
   const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
 
@@ -54,25 +51,43 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
   const images = product.images || []
   const primaryImage = images.find((img) => img.is_primary) || images[0]
   const currentImage = images[selectedImageIndex] || primaryImage
-  const isInBag = bagItems.some((i) => i.product_id === product.id)
   const isWishlisted = wishlistItems.some((i) => i.product_id === product.id)
   const isSold = product.status === 'sold'
   const isReserved = product.status === 'reserved'
   const isAvailable = product.status === 'available'
 
-  const handleAddToBag = () => {
-    addItem({
-      product_id: product.id,
-      slug: product.slug,
-      title: product.title,
-      price: product.price,
-      image_url: primaryImage?.url || '',
-      size: product.size,
-      brand_name: product.brand?.name || null,
-    })
-    toast.success('Added to bag')
-    onClose()
-    setTimeout(() => setBagOpen(true), 200)
+  const handleBuyOnWhatsApp = async () => {
+    setIsReserving(true)
+    const toastId = toast.loading('Reserving archival piece...')
+    
+    try {
+      const res = await fetch('/api/products/reserve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productIds: [product.id] })
+      })
+
+      if (!res.ok) {
+        const errData = await res.json()
+        throw new Error(errData.error || 'Failed to reserve item')
+      }
+
+      toast.success('Item reserved! Redirecting to WhatsApp...', { id: toastId })
+      onClose()
+      
+      const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+1234567890'
+      const cleanNumber = whatsappNumber.replace(/[^+\d]/g, '')
+      
+      const itemLink = `${window.location.origin}/shop/${product.slug}`
+      const message = `Hello! I would like to buy this 1-of-1 archival piece:\n\n• *${product.title}*${product.brand?.name ? ` (${product.brand.name})` : ''} - Size ${product.size || 'OS'}: ${currencySymbol}${product.price.toLocaleString()}\n\n*Link:* ${itemLink}\n\nPlease let me know the payment details!`
+      
+      const whatsappUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`
+      window.open(whatsappUrl, '_blank')
+    } catch (err: any) {
+      toast.error(err.message || 'This item is no longer available.', { id: toastId })
+    } finally {
+      setIsReserving(false)
+    }
   }
 
   const handleWishlist = () => {
@@ -218,16 +233,12 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
                   <div className="flex gap-2">
                     {isAvailable && (
                       <button
-                        onClick={handleAddToBag}
-                        disabled={isInBag}
-                        className={`flex-1 py-3.5 text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 border transition-all ${
-                          isInBag
-                            ? 'bg-secondary text-foreground/45 border-border/30 cursor-not-allowed'
-                            : 'bg-foreground text-background border-foreground hover:bg-foreground/80'
-                        }`}
+                        onClick={handleBuyOnWhatsApp}
+                        disabled={isReserving}
+                        className="flex-1 py-3.5 text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2 border bg-foreground text-background border-foreground hover:bg-foreground/80 transition-all duration-300 disabled:opacity-50"
                       >
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                        {isInBag ? 'In Bag' : 'Add to Bag'}
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        {isReserving ? 'Reserving...' : 'Buy on WhatsApp'}
                       </button>
                     )}
                     {isSold && (

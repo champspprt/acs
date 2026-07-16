@@ -38,7 +38,7 @@ export default function FeaturedCollections({ categories }: FeaturedCollectionsP
       </AnimateOnScroll>
 
       <StaggerContainer
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"
         staggerDelay={0.12}
       >
         {categories.slice(0, 4).map((cat, idx) => {
@@ -48,7 +48,7 @@ export default function FeaturedCollections({ categories }: FeaturedCollectionsP
             <StaggerItem key={cat.id}>
               <Link
                 href={`/shop?category=${cat.slug}`}
-                className="group relative h-[400px] w-full overflow-hidden bg-secondary block rounded-sm shadow-sm"
+                className="group relative h-[220px] sm:h-[350px] lg:h-[400px] w-full overflow-hidden bg-secondary block rounded-sm shadow-sm"
               >
                 {/* Collection Cover Image */}
                 <Image
