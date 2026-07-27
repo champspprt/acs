@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { RefreshCw, Trash2, CheckCircle2, AlertTriangle, Eye, Loader2, HardDrive, Zap, X, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import imageCompression from 'browser-image-compression'
+import { optimizeImage } from '@/lib/image-optimizer'
 
 interface StorageFile {
   name: string
@@ -40,7 +41,7 @@ export default function StorageFileManager() {
   const [recompressFile, setRecompressFile] = useState<StorageFile | null>(null)
   const [recompressing, setRecompressing] = useState(false)
   const [recSizeMB, setRecSizeMB] = useState<number>(0.3)
-  const [recDimension, setRecDimension] = useState<number>(1080)
+  const [recDimension, setRecDimension] = useState<number>(1600)
   
   // Real-time Preview States
   const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null)
@@ -91,13 +92,32 @@ export default function StorageFileManager() {
       const imgFile = new File([blob], file.name, { type: file.mimetype })
 
       // 3. Compress locally (converting to WebP)
-      const options = {
-        maxSizeMB: sizeLimit,
-        maxWidthOrHeight: dimensionLimit,
-        useWebWorker: true,
-        fileType: 'image/webp' as any
+      let compressedFile: File
+      if (sizeLimit === 0.3 && dimensionLimit === 1600) {
+        compressedFile = await optimizeImage(imgFile, {
+          targetSizeKB: 300,
+          maxWidthOrHeight: 1600,
+          minQuality: 0.75,
+          maxQuality: 0.85,
+          useWebWorker: true
+        })
+      } else {
+        const options = {
+          maxSizeMB: sizeLimit,
+          maxWidthOrHeight: dimensionLimit,
+          useWebWorker: true,
+          fileType: 'image/webp' as any
+        }
+        const compressedBlob = await imageCompression(imgFile, options)
+        const renameToWebp = (name: string): string => {
+          const lastDot = name.lastIndexOf('.')
+          if (lastDot !== -1) {
+            return name.substring(0, lastDot) + '.webp'
+          }
+          return name + '.webp'
+        }
+        compressedFile = new File([compressedBlob], renameToWebp(file.name), { type: 'image/webp' })
       }
-      const compressedFile = await imageCompression(imgFile, options)
       
       // 4. Create object URL for preview
       if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -505,6 +525,7 @@ export default function StorageFileManager() {
                   onChange={(e) => setRecDimension(parseInt(e.target.value))}
                   className="w-full bg-secondary/20 border border-border/25 px-2.5 py-1.5 text-xs outline-none focus:border-foreground/40 rounded-sm cursor-pointer font-semibold"
                 >
+                  <option value={1600}>1600px (Adaptive Standard)</option>
                   <option value={1080}>1080px (Optimal Mobile)</option>
                   <option value={1920}>1920px (Desktop Full HD)</option>
                   <option value={2560}>2560px (Retina / 2K)</option>

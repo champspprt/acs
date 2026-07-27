@@ -5,6 +5,7 @@ import { Upload, X, Star, ArrowUp, ArrowDown, Camera, Loader2 } from 'lucide-rea
 import { toast } from 'sonner'
 import Image from 'next/image'
 import imageCompression from 'browser-image-compression'
+import { optimizeImage } from '@/lib/image-optimizer'
 
 interface UploadedImage {
   url: string
@@ -33,9 +34,9 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
 
   // Compression options state
   const [showSettings, setShowSettings] = useState(false)
-  const [maxSizeMB, setMaxSizeMB] = useState<number>(1.0)
-  const [maxWidthHeight, setMaxWidthHeight] = useState<number>(1920)
-  const [compressionMode, setCompressionMode] = useState<string>('standard') // 'high', 'balanced', 'standard', 'raw', 'custom'
+  const [maxSizeMB, setMaxSizeMB] = useState<number>(0.3)
+  const [maxWidthHeight, setMaxWidthHeight] = useState<number>(1600)
+  const [compressionMode, setCompressionMode] = useState<string>('optimized') // 'optimized', 'high', 'balanced', 'standard', 'raw', 'custom'
 
   // Clean up camera stream if component unmounts while modal is active
   useEffect(() => {
@@ -88,6 +89,16 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
   const compressImage = async (file: File): Promise<File> => {
     if (!file.type.startsWith('image/') || compressionMode === 'raw') return file
     try {
+      if (compressionMode === 'optimized') {
+        return await optimizeImage(file, {
+          targetSizeKB: 300,
+          maxWidthOrHeight: 1600,
+          minQuality: 0.75,
+          maxQuality: 0.85,
+          useWebWorker: true
+        })
+      }
+
       const options = {
         maxSizeMB: maxSizeMB,
         maxWidthOrHeight: maxWidthHeight,
@@ -328,7 +339,8 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
                 value={compressionMode}
                 onChange={(e) => {
                   const val = e.target.value
-                  if (val === 'high') saveConfig('high', 0.2, 1080)
+                  if (val === 'optimized') saveConfig('optimized', 0.3, 1600)
+                  else if (val === 'high') saveConfig('high', 0.2, 1080)
                   else if (val === 'balanced') saveConfig('balanced', 0.5, 1920)
                   else if (val === 'standard') saveConfig('standard', 1.0, 1920)
                   else if (val === 'raw') saveConfig('raw', 5.0, 3840)
@@ -336,6 +348,7 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
                 }}
                 className="w-full bg-secondary/20 border border-border/25 px-2 py-1.5 text-xs outline-none focus:border-foreground/30 rounded-sm cursor-pointer font-semibold"
               >
+                <option value="optimized">⚡ Adaptive (Target ~300KB WebP, Max 1600px)</option>
                 <option value="high">High Optimization (Max 0.2MB, 1080px)</option>
                 <option value="balanced">Balanced (Max 0.5MB, 1920px)</option>
                 <option value="standard">Standard (Max 1.0MB, 1920px)</option>
@@ -350,7 +363,7 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
                 <input
                   type="number"
                   step="0.1"
-                  disabled={compressionMode === 'raw'}
+                  disabled={compressionMode === 'raw' || compressionMode === 'optimized'}
                   value={maxSizeMB}
                   onChange={(e) => saveConfig('custom', parseFloat(e.target.value) || 1.0, maxWidthHeight)}
                   className="w-20 bg-secondary/20 border border-border/25 px-2 py-1 text-xs outline-none focus:border-foreground/30 rounded-sm disabled:opacity-50 font-semibold"

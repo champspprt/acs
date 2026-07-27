@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { type HeroSlide } from '@/lib/data/hero-slides'
 import imageCompression from 'browser-image-compression'
+import { optimizeImage } from '@/lib/image-optimizer'
 
 interface BannerManagerProps {
   initialSlides: HeroSlide[]
@@ -20,9 +21,10 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
   const router = useRouter()
 
   // Compression options state
-  const [maxSizeMB, setMaxSizeMB] = useState<number>(1.0)
-  const [maxWidthHeight, setMaxWidthHeight] = useState<number>(1920)
-  const [compressionMode, setCompressionMode] = useState<string>('standard') // 'high', 'balanced', 'standard', 'raw', 'custom'
+  const [showSettings, setShowSettings] = useState(false)
+  const [maxSizeMB, setMaxSizeMB] = useState<number>(0.3)
+  const [maxWidthHeight, setMaxWidthHeight] = useState<number>(1600)
+  const [compressionMode, setCompressionMode] = useState<string>('optimized') // 'optimized', 'high', 'balanced', 'standard', 'raw', 'custom'
 
   // Load configuration from local storage on mount
   useEffect(() => {
@@ -86,6 +88,16 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
   const compressImage = async (file: File): Promise<File> => {
     if (!file.type.startsWith('image/') || compressionMode === 'raw') return file
     try {
+      if (compressionMode === 'optimized') {
+        return await optimizeImage(file, {
+          targetSizeKB: 300,
+          maxWidthOrHeight: 1600,
+          minQuality: 0.75,
+          maxQuality: 0.85,
+          useWebWorker: true
+        })
+      }
+
       const options = {
         maxSizeMB: maxSizeMB,
         maxWidthOrHeight: maxWidthHeight,
@@ -472,7 +484,8 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                         value={compressionMode}
                         onChange={(e) => {
                           const val = e.target.value
-                          if (val === 'high') saveConfig('high', 0.2, 1080)
+                          if (val === 'optimized') saveConfig('optimized', 0.3, 1600)
+                          else if (val === 'high') saveConfig('high', 0.2, 1080)
                           else if (val === 'balanced') saveConfig('balanced', 0.5, 1920)
                           else if (val === 'standard') saveConfig('standard', 1.0, 1920)
                           else if (val === 'raw') saveConfig('raw', 5.0, 3840)
@@ -480,6 +493,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                         }}
                         className="w-full bg-secondary/20 border border-border/25 px-1.5 py-1 text-[10px] outline-none focus:border-foreground/30 rounded-sm cursor-pointer font-semibold"
                       >
+                        <option value="optimized">⚡ Adaptive (0.3MB)</option>
                         <option value="high">High (0.2MB)</option>
                         <option value="balanced">Balanced (0.5MB)</option>
                         <option value="standard">Standard (1.0MB)</option>
@@ -494,7 +508,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                         <input
                           type="number"
                           step="0.1"
-                          disabled={compressionMode === 'raw'}
+                          disabled={compressionMode === 'raw' || compressionMode === 'optimized'}
                           value={maxSizeMB}
                           onChange={(e) => saveConfig('custom', parseFloat(e.target.value) || 1.0, maxWidthHeight)}
                           className="w-14 bg-secondary/20 border border-border/25 px-1.5 py-0.5 text-[10px] outline-none focus:border-foreground/30 rounded-sm disabled:opacity-50 font-semibold"
