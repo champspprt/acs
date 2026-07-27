@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, Plus, Trash2, Edit, ExternalLink, RefreshCw } from 'lucide-react'
+import { Search, Plus, Trash2, Edit, ExternalLink, RefreshCw, X, CheckSquare, Square } from 'lucide-react'
 import { type Product, type Category, type Brand } from '@/types'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
@@ -25,6 +25,8 @@ export default function InventoryList({
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkWorking, setBulkWorking] = useState(false)
   const router = useRouter()
 
   const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
@@ -42,6 +44,79 @@ export default function InventoryList({
     return matchesSearch && matchesStatus
   })
 
+  // Checkbox Selection Logic
+  const handleToggleSelectAll = () => {
+    if (selectedIds.length === filteredProducts.length) {
+      setSelectedIds([])
+    } else {
+      setSelectedIds(filteredProducts.map((p) => p.id))
+    }
+  }
+
+  const handleToggleSelectOne = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    )
+  }
+
+  // Bulk Status Update API
+  const handleBulkStatusChange = async (newStatus: string) => {
+    if (selectedIds.length === 0) return
+    setBulkWorking(true)
+    try {
+      const res = await fetch('/api/admin/products/bulk', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: selectedIds, status: newStatus })
+      })
+
+      if (!res.ok) {
+        const errData = await res.json()
+        throw new Error(errData.error || 'Failed to update selected items')
+      }
+
+      toast.success(`Updated ${selectedIds.length} items to "${newStatus}"`)
+      setProducts((prev) =>
+        prev.map((p) => (selectedIds.includes(p.id) ? { ...p, status: newStatus as any } : p))
+      )
+      setSelectedIds([])
+      router.refresh()
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update items')
+    } finally {
+      setBulkWorking(false)
+    }
+  }
+
+  // Bulk Delete API
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} selected items?`)) return
+
+    setBulkWorking(true)
+    try {
+      const res = await fetch('/api/admin/products/bulk', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: selectedIds })
+      })
+
+      if (!res.ok) {
+        const errData = await res.json()
+        throw new Error(errData.error || 'Failed to delete selected items')
+      }
+
+      toast.success(`Deleted ${selectedIds.length} items`)
+      setProducts((prev) => prev.filter((p) => !selectedIds.includes(p.id)))
+      setSelectedIds([])
+      router.refresh()
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to delete items')
+    } finally {
+      setBulkWorking(false)
+    }
+  }
+
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to delete "${title}"?`)) return
 
@@ -54,8 +129,8 @@ export default function InventoryList({
       }
 
       toast.success(`Deleted "${title}"`)
-      // Update local state instantly
       setProducts((prev) => prev.filter((p) => p.id !== id))
+      setSelectedIds((prev) => prev.filter((i) => i !== id))
       router.refresh()
     } catch (err: any) {
       toast.error(err.message || 'Failed to delete product')
@@ -126,7 +201,16 @@ export default function InventoryList({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border/20 bg-secondary/20 text-[9px] font-black uppercase tracking-widest text-foreground/50">
-                <th className="py-4 px-6 w-16">Item</th>
+                <th className="py-4 px-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.length === filteredProducts.length && filteredProducts.length > 0}
+                    onChange={handleToggleSelectAll}
+                    className="rounded-xs accent-foreground cursor-pointer h-3.5 w-3.5"
+                    title="Select All Items"
+                  />
+                </th>
+                <th className="py-4 px-4 w-16">Item</th>
                 <th className="py-4 px-4">Title</th>
                 <th className="py-4 px-4">Brand / Cat</th>
                 <th className="py-4 px-4">Details</th>
@@ -139,16 +223,28 @@ export default function InventoryList({
             <tbody className="divide-y divide-border/10 text-xs">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-foreground/45 uppercase font-bold tracking-widest">
+                  <td colSpan={9} className="py-12 text-center text-foreground/45 uppercase font-bold tracking-widest">
                     No products found matching criteria
                   </td>
                 </tr>
               ) : (
                 filteredProducts.map((product) => {
                   const primaryImg = product.images?.find((i) => i.is_primary)?.url || product.images?.[0]?.url || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=100'
+                  const isSelected = selectedIds.includes(product.id)
                   return (
-                    <tr key={product.id} className="hover:bg-secondary/10 transition-colors">
-                      <td className="py-4 px-6">
+                    <tr
+                      key={product.id}
+                      className={`hover:bg-secondary/10 transition-colors ${isSelected ? 'bg-secondary/15' : ''}`}
+                    >
+                      <td className="py-4 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectOne(product.id)}
+                          className="rounded-xs accent-foreground cursor-pointer h-3.5 w-3.5"
+                        />
+                      </td>
+                      <td className="py-4 px-4">
                         <div className="relative h-12 w-9 overflow-hidden bg-secondary border border-border/10 rounded-sm">
                           <Image
                             src={primaryImg}
@@ -341,6 +437,59 @@ export default function InventoryList({
           )}
         </div>
       </div>
+
+      {/* Floating Bulk Actions Dock */}
+      {selectedIds.length > 0 && (
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-foreground text-background p-3 sm:p-4 rounded-md shadow-2xl border border-border/40 flex flex-col sm:flex-row items-center justify-between gap-3 animate-slide-up pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center gap-2">
+            <span className="bg-background text-foreground text-xs font-black px-2 py-0.5 rounded-full">
+              {selectedIds.length}
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {selectedIds.length === 1 ? 'item selected' : 'items selected'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap justify-center w-full sm:w-auto">
+            <button
+              onClick={() => handleBulkStatusChange('available')}
+              disabled={bulkWorking}
+              className="px-2.5 py-1.5 bg-green-500 hover:bg-green-600 text-zinc-950 text-[10px] font-black uppercase tracking-wider rounded-sm transition-all disabled:opacity-50 min-h-[36px] cursor-pointer"
+            >
+              Mark Available
+            </button>
+            <button
+              onClick={() => handleBulkStatusChange('sold')}
+              disabled={bulkWorking}
+              className="px-2.5 py-1.5 bg-destructive hover:opacity-90 text-white text-[10px] font-black uppercase tracking-wider rounded-sm transition-all disabled:opacity-50 min-h-[36px] cursor-pointer"
+            >
+              Mark Sold
+            </button>
+            <button
+              onClick={() => handleBulkStatusChange('reserved')}
+              disabled={bulkWorking}
+              className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 text-[10px] font-black uppercase tracking-wider rounded-sm transition-all disabled:opacity-50 min-h-[36px] cursor-pointer"
+            >
+              Mark Reserved
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              disabled={bulkWorking}
+              className="px-3 py-1.5 border border-background/40 hover:bg-background/20 text-background text-[10px] font-black uppercase tracking-wider rounded-sm transition-all disabled:opacity-50 min-h-[36px] cursor-pointer"
+            >
+              Delete Selected
+            </button>
+            <button
+              onClick={() => setSelectedIds([])}
+              disabled={bulkWorking}
+              className="p-1.5 text-background/60 hover:text-background transition-colors ml-1 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+              title="Clear selection"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -3,34 +3,44 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, ShoppingBag, ArrowLeft, Users, Layers, HardDrive, Menu, X } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, ArrowLeft, Users, Layers, HardDrive, Menu, X, Package, Image } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import AdminLogoutButton from './AdminLogoutButton'
+import CommandPalette from '@/components/admin/CommandPalette'
+
+interface NavLink {
+  href: string
+  label: string
+  icon: any
+}
+
+const navLinks: NavLink[] = [
+  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/products', label: 'Products', icon: Package },
+  { href: '/admin/banner', label: 'Hero Slide', icon: Image },
+  { href: '/admin/storage', label: 'Storage', icon: HardDrive },
+  { href: '/admin/waitlist', label: 'Waitlist', icon: Users },
+]
 
 export default function AdminSidebar() {
-  const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
-
-  const navLinks = [
-    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/products', label: 'Inventory', icon: ShoppingBag },
-    { href: '/admin/waitlist', label: 'Waitlist', icon: Users },
-    { href: '/admin/banner', label: 'Banner', icon: Layers },
-    { href: '/admin/storage', label: 'Storage', icon: HardDrive },
-  ]
+  const [isOpen, setIsOpen] = useState(false)
 
   const toggleMenu = () => setIsOpen(!isOpen)
 
   return (
     <>
-      {/* Desktop Sidebar (visible on md+) */}
-      <aside className="hidden md:flex w-64 border-r border-border/20 p-6 flex-col justify-between space-y-8 bg-secondary/5 h-screen sticky top-0">
+      {/* Desktop Sidebar (visible on screens >= md) */}
+      <aside className="hidden md:flex flex-col justify-between w-64 border-r border-border/20 p-6 min-h-screen sticky top-0 bg-background/50 backdrop-blur-xs">
         <div className="space-y-6">
-          <div>
-            <h2 className="text-sm font-black uppercase tracking-wider">Store Admin</h2>
-            <span className="text-[9px] font-bold text-foreground/45 uppercase tracking-widest">
-              ACS Control
-            </span>
+          <div className="flex items-center justify-between border-b border-border/20 pb-4">
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider">Store Admin</h2>
+              <span className="text-[9px] font-bold text-foreground/45 uppercase tracking-widest">
+                ACS Control
+              </span>
+            </div>
+            <CommandPalette />
           </div>
 
           <nav className="flex flex-col gap-1">
@@ -43,8 +53,8 @@ export default function AdminSidebar() {
                   href={link.href}
                   className={`flex items-center gap-3 px-3 py-2.5 text-xs font-bold uppercase tracking-wider rounded-sm transition-all ${
                     isActive
-                      ? 'bg-foreground text-background font-black'
-                      : 'text-foreground/75 hover:text-foreground hover:bg-secondary/40'
+                      ? 'bg-foreground text-background font-black shadow-xs'
+                      : 'text-foreground/70 hover:text-foreground hover:bg-secondary/40'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -55,7 +65,7 @@ export default function AdminSidebar() {
           </nav>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-border/20 pt-6">
+        <div className="pt-6 border-t border-border/20 space-y-2">
           <Link
             href="/"
             className="flex items-center gap-3 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-foreground/45 hover:text-foreground transition-colors"
@@ -78,13 +88,17 @@ export default function AdminSidebar() {
             </span>
           </div>
         </div>
-        <button
-          onClick={toggleMenu}
-          className="p-2.5 rounded-sm hover:bg-secondary/40 text-foreground/80 hover:text-foreground transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
-          aria-label="Toggle Menu"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
+
+        <div className="flex items-center gap-2">
+          <CommandPalette />
+          <button
+            onClick={toggleMenu}
+            className="p-2 rounded-sm hover:bg-secondary/40 text-foreground/80 hover:text-foreground transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+            aria-label="Toggle Menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
       </header>
 
       {/* Mobile Menu Slide-out Drawer */}
