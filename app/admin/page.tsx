@@ -78,17 +78,17 @@ export default async function AdminDashboard() {
       {/* Title block */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-wide">
+          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wide">
             Dashboard
           </h1>
           <p className="text-[10px] text-foreground/45 uppercase tracking-widest font-bold">
             Real-time status overview of ACS
           </p>
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-2 bg-foreground text-background text-xs font-bold uppercase tracking-widest px-4 py-3 hover:bg-foreground/80 transition-colors rounded-sm"
+            className="inline-flex items-center justify-center gap-2 bg-foreground text-background text-xs font-bold uppercase tracking-widest px-4 py-3 hover:bg-foreground/80 transition-colors rounded-sm w-full sm:w-auto min-h-[44px]"
           >
             <Plus className="h-4 w-4" /> Add Product
           </Link>
@@ -96,24 +96,24 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
             <div
               key={stat.name}
-              className="border border-white/10 p-6 rounded-sm bg-secondary/10 relative overflow-hidden transition-all duration-300 hover:border-white/20 hover:-translate-y-0.5 group shadow-[0_0_15px_rgba(255,255,255,0.04)] hover:shadow-[0_0_22px_rgba(255,255,255,0.08)]"
+              className="border border-white/10 p-3.5 sm:p-6 rounded-sm bg-secondary/10 relative overflow-hidden transition-all duration-300 hover:border-white/20 hover:-translate-y-0.5 group shadow-[0_0_15px_rgba(255,255,255,0.04)]"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider font-bold text-foreground/45 group-hover:text-foreground/60 transition-colors">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-foreground/45 group-hover:text-foreground/60 transition-colors truncate">
                   {stat.name}
                 </span>
-                <Icon className="h-4 w-4 text-foreground/40 group-hover:text-foreground/75 transition-colors" />
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-foreground/40 group-hover:text-foreground/75 transition-colors flex-shrink-0" />
               </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <span className="text-2xl font-black tracking-tight">{stat.value}</span>
+              <div className="mt-2 sm:mt-3 flex items-baseline gap-2">
+                <span className="text-lg sm:text-2xl font-black tracking-tight truncate">{stat.value}</span>
               </div>
-              <p className="mt-1 text-[10px] font-semibold text-foreground/45 uppercase tracking-wider">
+              <p className="mt-1 text-[8px] sm:text-[10px] font-semibold text-foreground/45 uppercase tracking-wider truncate">
                 {stat.description}
               </p>
             </div>
@@ -126,10 +126,10 @@ export default async function AdminDashboard() {
         {/* Left Column: Recent Inventory */}
         <div className="lg:col-span-7 space-y-6">
           <div className="flex items-center justify-between border-b border-border/25 pb-4">
-            <h2 className="text-sm font-black uppercase tracking-wider">Recent Items</h2>
+            <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider">Recent Items</h2>
             <Link
               href="/admin/products"
-              className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground/45 hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground/45 hover:text-foreground transition-colors min-h-[36px]"
             >
               <span>Manage Inventory</span>
               <ArrowRight className="h-3 w-3" />
@@ -143,7 +143,7 @@ export default async function AdminDashboard() {
               </div>
             ) : (
               recentProducts.map((product) => (
-                <div key={product.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-secondary/10 transition-colors">
+                <div key={product.id} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-secondary/10 transition-colors">
                   <div className="space-y-1 min-w-0">
                     <span className="font-bold uppercase tracking-wider block truncate">
                       {product.title}
@@ -154,7 +154,7 @@ export default async function AdminDashboard() {
                       <span>{currencySymbol}{product.price.toLocaleString()}</span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-1 sm:pt-0">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
                         product.status === 'available'
@@ -170,7 +170,7 @@ export default async function AdminDashboard() {
                     </span>
                     <Link
                       href={`/admin/products/${product.id}/edit`}
-                      className="text-[10px] font-bold uppercase tracking-widest border border-border/40 px-2.5 py-1.5 hover:bg-foreground hover:text-background hover:border-foreground transition-all rounded-sm text-center"
+                      className="text-[10px] font-bold uppercase tracking-widest border border-border/40 px-3 py-1.5 hover:bg-foreground hover:text-background hover:border-foreground transition-all rounded-sm text-center min-h-[36px] flex items-center justify-center"
                     >
                       Edit
                     </Link>

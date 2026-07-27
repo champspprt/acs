@@ -88,25 +88,16 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
   const compressImage = async (file: File): Promise<File> => {
     if (!file.type.startsWith('image/') || compressionMode === 'raw') return file
     try {
-      if (compressionMode === 'optimized') {
-        return await optimizeImage(file, {
-          targetSizeKB: 300,
-          maxWidthOrHeight: 1600,
-          minQuality: 0.75,
-          maxQuality: 0.85,
-          useWebWorker: true
-        })
-      }
+      const targetSizeKB = (compressionMode === 'optimized' ? 0.3 : maxSizeMB) * 1024
+      const targetDimension = compressionMode === 'optimized' ? 1600 : maxWidthHeight
 
-      const options = {
-        maxSizeMB: maxSizeMB,
-        maxWidthOrHeight: maxWidthHeight,
-        useWebWorker: true,
-        fileType: 'image/webp' as any
-      }
-      const compressedBlob = await imageCompression(file, options)
-      const newName = renameToWebp(file.name)
-      return new File([compressedBlob], newName, { type: 'image/webp' })
+      return await optimizeImage(file, {
+        targetSizeKB,
+        maxWidthOrHeight: targetDimension,
+        minQuality: 0.75,
+        maxQuality: 0.85,
+        useWebWorker: true
+      })
     } catch (err) {
       console.warn('Compression failed, using original file:', err)
       return file
@@ -367,17 +358,18 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
 
       {/* Editor Modal */}
       {showModal && editingSlide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowModal(false)} />
           
-          <div className="relative bg-background border border-border/40 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-md shadow-2xl p-6 space-y-6 animate-scale-in">
+          <div className="relative bg-background border border-border/40 w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-md shadow-2xl p-4 sm:p-6 space-y-6 my-auto z-10">
             <div className="flex items-center justify-between border-b border-border/25 pb-4">
               <h2 className="text-sm font-black uppercase tracking-wider">
                 {editingSlide.id ? 'Edit Slide' : 'New Hero Slide'}
               </h2>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1 rounded-full text-foreground/60 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+                className="p-2 rounded-full text-foreground/60 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -397,7 +389,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                     value={editingSlide.titleLine1 || ''}
                     onChange={(e) => setEditingSlide({ ...editingSlide, titleLine1: e.target.value })}
                     placeholder="e.g. Curated Vintage."
-                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
+                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm min-h-[42px] sm:min-h-[38px]"
                   />
                 </div>
 
@@ -411,7 +403,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                     value={editingSlide.titleLine2 || ''}
                     onChange={(e) => setEditingSlide({ ...editingSlide, titleLine2: e.target.value })}
                     placeholder="e.g. Sustainable Luxury."
-                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
+                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm min-h-[42px] sm:min-h-[38px]"
                   />
                 </div>
 
@@ -425,7 +417,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                     value={editingSlide.subtitle || ''}
                     onChange={(e) => setEditingSlide({ ...editingSlide, subtitle: e.target.value })}
                     placeholder="e.g. New Drops"
-                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
+                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm min-h-[42px] sm:min-h-[38px]"
                   />
                 </div>
 
@@ -439,7 +431,7 @@ export default function BannerManager({ initialSlides }: BannerManagerProps) {
                     value={editingSlide.description || ''}
                     onChange={(e) => setEditingSlide({ ...editingSlide, description: e.target.value })}
                     placeholder="Provide context or hook copy details..."
-                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm leading-relaxed resize-none font-light"
+                    className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm leading-relaxed resize-none font-light"
                   />
                 </div>
               </div>

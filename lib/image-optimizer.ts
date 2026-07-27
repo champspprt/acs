@@ -9,27 +9,58 @@ export interface OptimizationOptions {
 }
 
 /**
- * Helper to rename file extension to .webp
+ * Helper to rename file extension
  */
-function renameToWebp(file: Blob | File, originalName: string): File {
+function renameFileExtension(originalName: string, newExt: string): string {
   const lastDot = originalName.lastIndexOf('.')
-  let newName = originalName
   if (lastDot !== -1) {
-    newName = originalName.substring(0, lastDot) + '.webp'
-  } else {
-    newName = originalName + '.webp'
+    return originalName.substring(0, lastDot) + '.' + newExt
   }
-  return new File([file], newName, { type: 'image/webp' })
+  return originalName + '.' + newExt
+}
+
+/**
+ * Executes a single compression pass with Web Worker -> Main Thread automatic fallback
+ */
+async function compressPass(
+  file: File,
+  maxSizeMB: number,
+  maxWidthOrHeight: number,
+  quality: number,
+  fileType: string,
+  useWebWorker: boolean
+): Promise<File> {
+  const options = {
+    maxSizeMB,
+    maxWidthOrHeight,
+    useWebWorker,
+    fileType: fileType as any,
+    initialQuality: quality
+  }
+
+  try {
+    const blob = await imageCompression(file, options)
+    const ext = fileType === 'image/webp' ? 'webp' : 'jpg'
+    const newName = renameFileExtension(file.name, ext)
+    const mimeType = blob.type || fileType
+    return new File([blob], newName, { type: mimeType })
+  } catch (workerErr) {
+    if (useWebWorker) {
+      console.warn('Web Worker compression failed, retrying on main thread:', workerErr)
+      return compressPass(file, maxSizeMB, maxWidthOrHeight, quality, fileType, false)
+    }
+    throw workerErr
+  }
 }
 
 /**
  * Production-ready adaptive client-side image optimization pipeline.
  * - Automatically resizes images to maxWidthOrHeight (default: 1600px) maintaining aspect ratio.
- * - Converts format to modern WebP.
+ * - Converts format to modern WebP (with JPEG fallback if unsupported).
  * - Strips EXIF metadata via canvas redraw.
  * - Adapts compression quality dynamically between maxQuality (default: 85%) and minQuality (default: 75%)
- *   to target a file size of targetSizeKB (default: 300 KB).
- * - Runs in a Web Worker to avoid freezing the main UI thread.
+ *   targeting a file size of targetSizeKB (default: 300 KB).
+ * - Runs in a Web Worker with automatic main-thread fallback.
  */
 export async function optimizeImage(
   file: File,
@@ -43,41 +74,66 @@ export async function optimizeImage(
     useWebWorker = true
   } = options
 
-  // Only optimize files that are actually images
+  // Return non-image files as-is
   if (!file.type.startsWith('image/')) {
     return file
   }
 
+  const targetSizeMB = targetSizeKB / 1024
+
   try {
     let quality = maxQuality
     let lastCompressed: File | null = null
+    let preferredFileType = 'image/webp'
 
     // Adaptive quality degradation loop (steps of 0.05)
     while (quality >= minQuality) {
-      const compressionConfig = {
-        maxSizeMB: 50, // Large target size to prevent internal degradation below our controlled quality step
-        maxWidthOrHeight,
-        useWebWorker,
-        fileType: 'image/webp' as any,
-        initialQuality: quality
-      }
+      try {
+        const compressed = await compressPass(
+          file,
+          targetSizeMB,
+          maxWidthOrHeight,
+          quality,
+          preferredFileType,
+          useWebWorker
+        )
 
-      const compressedBlob = await imageCompression(file, compressionConfig)
-      lastCompressed = renameToWebp(compressedBlob, file.name)
+        lastCompressed = compressed
 
-      // Stop iterating and return if the file is successfully compressed below target size
-      if (lastCompressed.size <= targetSizeKB * 1024) {
-        return lastCompressed
+        // If compressed file meets target size (or is smaller), return immediately
+        if (compressed.size <= targetSizeKB * 1024) {
+          return compressed
+        }
+      } catch (err) {
+        // If WebP is not supported by browser canvas, fall back to image/jpeg
+        if (preferredFileType === 'image/webp') {
+          console.warn('WebP compression failed, retrying with JPEG format:', err)
+          preferredFileType = 'image/jpeg'
+          continue
+        }
+        throw err
       }
 
       // Decrement quality by 0.05
       quality = Math.round((quality - 0.05) * 100) / 100
     }
 
-    // If it still exceeds target size after hitting minQuality limit, return the minQuality version
+    // Return the lowest quality (minQuality) version if still slightly larger than targetSizeKB
     return lastCompressed || file
   } catch (err) {
-    console.warn('Image optimization failed, falling back to original file:', err)
-    return file
+    console.error('Adaptive optimization failed, running basic compression fallback:', err)
+    try {
+      const fallbackBlob = await imageCompression(file, {
+        maxSizeMB: targetSizeMB,
+        maxWidthOrHeight,
+        useWebWorker: false
+      })
+      const ext = fallbackBlob.type === 'image/webp' ? 'webp' : 'jpg'
+      const fallbackName = renameFileExtension(file.name, ext)
+      return new File([fallbackBlob], fallbackName, { type: fallbackBlob.type || file.type })
+    } catch (finalErr) {
+      console.error('Basic compression fallback failed:', finalErr)
+      return file
+    }
   }
 }

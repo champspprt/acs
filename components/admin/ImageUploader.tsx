@@ -85,29 +85,20 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
     return name + '.webp'
   }
 
-  // Compress helper converting format to WebP
+  // Compress helper converting format to WebP / optimized format
   const compressImage = async (file: File): Promise<File> => {
     if (!file.type.startsWith('image/') || compressionMode === 'raw') return file
     try {
-      if (compressionMode === 'optimized') {
-        return await optimizeImage(file, {
-          targetSizeKB: 300,
-          maxWidthOrHeight: 1600,
-          minQuality: 0.75,
-          maxQuality: 0.85,
-          useWebWorker: true
-        })
-      }
+      const targetSizeKB = (compressionMode === 'optimized' ? 0.3 : maxSizeMB) * 1024
+      const targetDimension = compressionMode === 'optimized' ? 1600 : maxWidthHeight
 
-      const options = {
-        maxSizeMB: maxSizeMB,
-        maxWidthOrHeight: maxWidthHeight,
-        useWebWorker: true,
-        fileType: 'image/webp' as any
-      }
-      const compressedBlob = await imageCompression(file, options)
-      const newName = renameToWebp(file.name)
-      return new File([compressedBlob], newName, { type: 'image/webp' })
+      return await optimizeImage(file, {
+        targetSizeKB,
+        maxWidthOrHeight: targetDimension,
+        minQuality: 0.75,
+        maxQuality: 0.85,
+        useWebWorker: true
+      })
     } catch (err) {
       console.warn('Compression failed, using original file:', err)
       return file
@@ -521,10 +512,10 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
 
       {/* In-App Camera Viewfinder Modal */}
       {showCameraModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md transition-all">
-          <div className="relative flex flex-col w-full max-w-2xl bg-secondary/10 border border-border/25 rounded-md overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-2 sm:p-4 backdrop-blur-md transition-all">
+          <div className="relative flex flex-col w-full max-w-2xl max-h-[92vh] bg-secondary/10 border border-border/25 rounded-md overflow-hidden shadow-2xl">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border/20 px-6 py-4 bg-background/40">
+            <div className="flex items-center justify-between border-b border-border/20 px-4 sm:px-6 py-3 sm:py-4 bg-background/60">
               <div className="flex items-center gap-2">
                 <Camera className="h-4 w-4 text-foreground/70" />
                 <span className="text-xs font-bold uppercase tracking-wider">Multi-Shot Viewfinder</span>
@@ -532,14 +523,14 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
               <button
                 type="button"
                 onClick={closeInAppCamera}
-                className="p-1 rounded-full hover:bg-secondary/40 text-foreground/60 hover:text-foreground transition-colors cursor-pointer"
+                className="p-2 rounded-full hover:bg-secondary/40 text-foreground/70 hover:text-foreground transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Viewfinder Window */}
-            <div className="relative aspect-[4/3] bg-black flex items-center justify-center overflow-hidden">
+            <div className="relative aspect-[4/3] sm:aspect-[16/9] bg-black flex items-center justify-center overflow-hidden">
               {cameraLoading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-foreground/65">
                   <Loader2 className="h-8 w-8 animate-spin" />
@@ -562,9 +553,9 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
             </div>
 
             {/* Footer Control Panel */}
-            <div className="flex items-center justify-between border-t border-border/20 px-6 py-5 bg-background/40">
-              <div className="text-[10px] text-foreground/45 font-bold uppercase tracking-wider">
-                Captured: <span className="text-foreground">{images.length}</span>
+            <div className="flex items-center justify-between border-t border-border/20 px-4 sm:px-6 py-4 bg-background/60 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="text-[10px] text-foreground/50 font-bold uppercase tracking-wider">
+                Snaps: <span className="text-foreground font-black text-xs">{images.length}</span>
               </div>
 
               {/* Shutter Button */}
@@ -572,20 +563,20 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
                 type="button"
                 disabled={cameraLoading || capturing}
                 onClick={capturePhoto}
-                className="h-14 w-14 rounded-full border-4 border-foreground/30 hover:border-foreground/55 flex items-center justify-center bg-foreground text-background transition-all transform hover:scale-105 active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="h-14 w-14 sm:h-16 sm:w-16 min-h-[56px] min-w-[56px] rounded-full border-4 border-foreground/30 hover:border-foreground/60 flex items-center justify-center bg-foreground text-background transition-all transform active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer shadow-lg"
                 title="Capture Photo"
               >
                 {capturing ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-background" />
+                  <Loader2 className="h-6 w-6 animate-spin text-background" />
                 ) : (
-                  <span className="h-9 w-9 rounded-full bg-foreground border border-background" />
+                  <span className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-foreground border-2 border-background" />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={closeInAppCamera}
-                className="px-4 py-2 bg-foreground text-background text-xs font-bold uppercase tracking-widest hover:bg-foreground/80 transition-colors rounded-sm cursor-pointer"
+                className="px-4 py-2.5 bg-foreground text-background text-xs font-bold uppercase tracking-widest hover:bg-foreground/80 transition-colors rounded-sm cursor-pointer min-h-[40px] flex items-center"
               >
                 Done
               </button>

@@ -47,6 +47,7 @@ export default function StorageFileManager() {
   const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [preparingPreview, setPreparingPreview] = useState(false)
+  const [activeMobilePreviewTab, setActiveMobilePreviewTab] = useState<'original' | 'optimized'>('optimized')
 
   const fetchFiles = async () => {
     setLoading(true)
@@ -92,32 +93,13 @@ export default function StorageFileManager() {
       const imgFile = new File([blob], file.name, { type: file.mimetype })
 
       // 3. Compress locally (converting to WebP)
-      let compressedFile: File
-      if (sizeLimit === 0.3 && dimensionLimit === 1600) {
-        compressedFile = await optimizeImage(imgFile, {
-          targetSizeKB: 300,
-          maxWidthOrHeight: 1600,
-          minQuality: 0.75,
-          maxQuality: 0.85,
-          useWebWorker: true
-        })
-      } else {
-        const options = {
-          maxSizeMB: sizeLimit,
-          maxWidthOrHeight: dimensionLimit,
-          useWebWorker: true,
-          fileType: 'image/webp' as any
-        }
-        const compressedBlob = await imageCompression(imgFile, options)
-        const renameToWebp = (name: string): string => {
-          const lastDot = name.lastIndexOf('.')
-          if (lastDot !== -1) {
-            return name.substring(0, lastDot) + '.webp'
-          }
-          return name + '.webp'
-        }
-        compressedFile = new File([compressedBlob], renameToWebp(file.name), { type: 'image/webp' })
-      }
+      const compressedFile = await optimizeImage(imgFile, {
+        targetSizeKB: sizeLimit * 1024,
+        maxWidthOrHeight: dimensionLimit,
+        minQuality: 0.75,
+        maxQuality: 0.85,
+        useWebWorker: true
+      })
       
       // 4. Create object URL for preview
       if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -476,14 +458,14 @@ export default function StorageFileManager() {
 
       {/* Side-by-Side Recompression & Preview Modal */}
       {recompressFile && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-background border border-border/25 w-full max-w-2xl p-6 rounded-sm space-y-6 relative shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="bg-background border border-border/25 w-full max-w-2xl p-4 sm:p-6 rounded-sm space-y-5 relative shadow-2xl max-h-[92vh] overflow-y-auto my-auto z-10">
             <button
               onClick={() => setRecompressFile(null)}
               disabled={recompressing}
-              className="absolute top-4 right-4 p-1 hover:bg-secondary/40 rounded-sm text-foreground/60 hover:text-foreground cursor-pointer disabled:opacity-50"
+              className="absolute top-4 right-4 p-2 hover:bg-secondary/40 rounded-sm text-foreground/60 hover:text-foreground cursor-pointer disabled:opacity-50 min-h-[36px] min-w-[36px] flex items-center justify-center"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
 
             <div>
@@ -497,7 +479,7 @@ export default function StorageFileManager() {
             </div>
 
             {/* Sizing Adjusters */}
-            <div className="grid grid-cols-2 gap-4 border-b border-border/10 pb-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 border-b border-border/10 pb-4">
               <div className="space-y-1">
                 <label className="text-[9px] font-bold uppercase tracking-wider text-foreground/60 block">
                   Target Max Size
@@ -506,7 +488,7 @@ export default function StorageFileManager() {
                   value={recSizeMB}
                   disabled={recompressing || preparingPreview}
                   onChange={(e) => setRecSizeMB(parseFloat(e.target.value))}
-                  className="w-full bg-secondary/20 border border-border/25 px-2.5 py-1.5 text-xs outline-none focus:border-foreground/40 rounded-sm cursor-pointer font-semibold"
+                  className="w-full bg-secondary/20 border border-border/25 px-2.5 py-2 text-sm sm:text-xs outline-none focus:border-foreground/40 rounded-sm cursor-pointer font-semibold min-h-[38px]"
                 >
                   <option value={0.1}>High Optimization (0.1 MB)</option>
                   <option value={0.3}>Optimal Compression (0.3 MB)</option>
@@ -523,7 +505,7 @@ export default function StorageFileManager() {
                   value={recDimension}
                   disabled={recompressing || preparingPreview}
                   onChange={(e) => setRecDimension(parseInt(e.target.value))}
-                  className="w-full bg-secondary/20 border border-border/25 px-2.5 py-1.5 text-xs outline-none focus:border-foreground/40 rounded-sm cursor-pointer font-semibold"
+                  className="w-full bg-secondary/20 border border-border/25 px-2.5 py-2 text-sm sm:text-xs outline-none focus:border-foreground/40 rounded-sm cursor-pointer font-semibold min-h-[38px]"
                 >
                   <option value={1600}>1600px (Adaptive Standard)</option>
                   <option value={1080}>1080px (Optimal Mobile)</option>
@@ -533,10 +515,38 @@ export default function StorageFileManager() {
               </div>
             </div>
 
+            {/* Mobile Tab Switcher */}
+            <div className="flex md:hidden items-center p-1 bg-secondary/15 rounded-sm border border-border/15">
+              <button
+                type="button"
+                onClick={() => setActiveMobilePreviewTab('original')}
+                className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-wider rounded-sm transition-all min-h-[36px] ${
+                  activeMobilePreviewTab === 'original'
+                    ? 'bg-foreground text-background font-black shadow-xs'
+                    : 'text-foreground/60'
+                }`}
+              >
+                Original ({formatBytes(recompressFile.size)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMobilePreviewTab('optimized')}
+                className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-wider rounded-sm transition-all min-h-[36px] ${
+                  activeMobilePreviewTab === 'optimized'
+                    ? 'bg-amber-500 text-zinc-950 font-black shadow-xs'
+                    : 'text-foreground/60'
+                }`}
+              >
+                Optimized ({compressedBlob ? formatBytes(compressedBlob.size) : '...'})
+              </button>
+            </div>
+
             {/* Side-by-Side Preview Container */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 min-h-[220px] items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 min-h-[220px] items-stretch">
               {/* Original Preview */}
-              <div className="border border-border/15 p-3 rounded-sm flex flex-col justify-between space-y-3 bg-secondary/5">
+              <div className={`border border-border/15 p-3 rounded-sm justify-between space-y-3 bg-secondary/5 ${
+                activeMobilePreviewTab === 'original' ? 'flex flex-col' : 'hidden md:flex md:flex-col'
+              }`}>
                 <div>
                   <h4 className="text-[10px] font-black uppercase tracking-wider text-foreground/55">Original Image</h4>
                   <span className="text-[9px] font-bold text-foreground/45 block">Size: {formatBytes(recompressFile.size)}</span>
@@ -553,7 +563,9 @@ export default function StorageFileManager() {
               </div>
 
               {/* Optimized Preview */}
-              <div className="border border-border/15 p-3 rounded-sm flex flex-col justify-between space-y-3 bg-secondary/5 relative">
+              <div className={`border border-border/15 p-3 rounded-sm justify-between space-y-3 bg-secondary/5 relative ${
+                activeMobilePreviewTab === 'optimized' ? 'flex flex-col' : 'hidden md:flex md:flex-col'
+              }`}>
                 {preparingPreview ? (
                   <div className="absolute inset-0 bg-background/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-foreground/50 z-10">
                     <Loader2 className="h-6 w-6 animate-spin" />

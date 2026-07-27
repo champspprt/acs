@@ -199,7 +199,7 @@ export default function ProductForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+    <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-24 lg:pb-0">
       {/* Left Column - Product Meta Details */}
       <div className="lg:col-span-7 space-y-6">
         <div className="space-y-4">
@@ -212,7 +212,7 @@ export default function ProductForm({
               type="text"
               {...register('title')}
               placeholder="e.g. 1-of-1 Arc'teryx Alpha SV Shell"
-              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold"
+              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold min-h-[42px] sm:min-h-[38px]"
             />
             {errors.title && (
               <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
@@ -234,7 +234,7 @@ export default function ProductForm({
                 setValue('slug', e.target.value.toLowerCase().replace(/\s+/g, '-'), { shouldValidate: true })
               }}
               placeholder="arcteryx-alpha-sv-shell"
-              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-mono text-foreground/65"
+              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-mono text-foreground/65 min-h-[42px] sm:min-h-[38px]"
             />
             {errors.slug && (
               <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
@@ -254,14 +254,14 @@ export default function ProductForm({
                 <button
                   type="button"
                   onClick={() => setShowAddCat(!showAddCat)}
-                  className="text-[9px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground transition-colors cursor-pointer"
+                  className="text-[9px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground transition-colors cursor-pointer min-h-[32px] flex items-center"
                 >
                   {showAddCat ? 'Cancel' : '+ Add New'}
                 </button>
               </div>
               <select
                 {...register('category_id')}
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer"
+                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer min-h-[42px] sm:min-h-[38px]"
               >
                 <option value="" disabled className="bg-background">Select Category</option>
                 {categoriesList.map((c) => (
@@ -280,20 +280,20 @@ export default function ProductForm({
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
                     placeholder="Category Name"
-                    className="w-full bg-secondary/20 border border-border/25 px-2 py-1.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
+                    className="w-full bg-secondary/20 border border-border/25 px-2 py-2 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
                   />
                   <input
                     type="text"
                     value={newCatDesc}
                     onChange={(e) => setNewCatDesc(e.target.value)}
                     placeholder="Description (Optional)"
-                    className="w-full bg-secondary/20 border border-border/25 px-2 py-1.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
+                    className="w-full bg-secondary/20 border border-border/25 px-2 py-2 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
                   />
                   <button
                     type="button"
                     disabled={savingCat}
                     onClick={handleAddCategory}
-                    className="w-full bg-foreground text-background text-[10px] font-bold uppercase tracking-widest py-1.5 rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+                    className="w-full bg-foreground text-background text-[10px] font-bold uppercase tracking-widest py-2 rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer min-h-[38px]"
                   >
                     {savingCat ? 'Saving...' : 'Save Category'}
                   </button>
@@ -310,14 +310,14 @@ export default function ProductForm({
                 <button
                   type="button"
                   onClick={() => setShowAddBrand(!showAddBrand)}
-                  className="text-[9px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground transition-colors cursor-pointer"
+                  className="text-[9px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground transition-colors cursor-pointer min-h-[32px] flex items-center"
                 >
                   {showAddBrand ? 'Cancel' : '+ Add New'}
                 </button>
               </div>
               <select
                 {...register('brand_id')}
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer"
+                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer min-h-[42px] sm:min-h-[38px]"
               >
                 <option value="" disabled className="bg-background">Select Brand</option>
                 {brandsList.map((b) => (
@@ -336,13 +336,13 @@ export default function ProductForm({
                     value={newBrandName}
                     onChange={(e) => setNewBrandName(e.target.value)}
                     placeholder="Brand Name"
-                    className="w-full bg-secondary/20 border border-border/25 px-2 py-1.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
+                    className="w-full bg-secondary/20 border border-border/25 px-2 py-2 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm"
                   />
                   <button
                     type="button"
                     disabled={savingBrand}
                     onClick={handleAddBrand}
-                    className="w-full bg-foreground text-background text-[10px] font-bold uppercase tracking-widest py-1.5 rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+                    className="w-full bg-foreground text-background text-[10px] font-bold uppercase tracking-widest py-2 rounded-sm hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer min-h-[38px]"
                   >
                     {savingBrand ? 'Saving...' : 'Save Brand'}
                   </button>
@@ -362,7 +362,7 @@ export default function ProductForm({
                 type="number"
                 {...register('price')}
                 placeholder="45000"
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-black"
+                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-black min-h-[42px] sm:min-h-[38px]"
               />
               {errors.price && (
                 <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
@@ -378,7 +378,7 @@ export default function ProductForm({
               </label>
               <select
                 {...register('condition')}
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer"
+                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer min-h-[42px] sm:min-h-[38px]"
               >
                 <option value="new" className="bg-background">New / Deadstock</option>
                 <option value="excellent" className="bg-background">Excellent / Like New</option>
@@ -403,7 +403,7 @@ export default function ProductForm({
                 type="text"
                 {...register('size')}
                 placeholder="e.g. M, L, OS, W32/L30"
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold uppercase"
+                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold uppercase min-h-[42px] sm:min-h-[38px]"
               />
               {errors.size && (
                 <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
@@ -421,7 +421,7 @@ export default function ProductForm({
                 type="text"
                 {...register('color')}
                 placeholder="e.g. Charcoal Black"
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold"
+                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold min-h-[42px] sm:min-h-[38px]"
               />
               {errors.color && (
                 <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
@@ -440,7 +440,7 @@ export default function ProductForm({
               {...register('description')}
               rows={6}
               placeholder="Provide sizing details, measurements (pit-to-pit, length), fabrics, defects/patina, and styling recommendations."
-              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-light leading-relaxed resize-none"
+              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-light leading-relaxed resize-none"
             />
             {errors.description && (
               <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
@@ -454,13 +454,13 @@ export default function ProductForm({
       {/* Right Column - Status, Images & Launch Button */}
       <div className="lg:col-span-5 space-y-6">
         {/* Status Dropdown */}
-        <div className="space-y-1.5 bg-secondary/5 border border-border/10 p-5 rounded-sm">
+        <div className="space-y-1.5 bg-secondary/5 border border-border/10 p-4 sm:p-5 rounded-sm">
           <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60 block">
             Publication Status
           </label>
           <select
             {...register('status')}
-            className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-bold uppercase tracking-wide cursor-pointer"
+            className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-bold uppercase tracking-wide cursor-pointer min-h-[42px] sm:min-h-[38px]"
           >
             <option value="draft" className="bg-background">Draft (Hidden)</option>
             <option value="available" className="bg-background">Available (On Catalog)</option>
@@ -474,23 +474,23 @@ export default function ProductForm({
         </div>
 
         {/* Media Uploader */}
-        <div className="border border-border/15 p-5 rounded-sm bg-secondary/5">
+        <div className="border border-border/15 p-4 sm:p-5 rounded-sm bg-secondary/5">
           <ImageUploader images={images} onChange={setImages} />
         </div>
 
-        {/* Submit Buttons */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Sticky Mobile & Desktop Submit Bar */}
+        <div className="fixed bottom-0 left-0 right-0 p-3 bg-background/95 backdrop-blur-md border-t border-border/20 z-40 lg:relative lg:p-0 lg:border-none lg:bg-transparent lg:backdrop-blur-none grid grid-cols-2 gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={() => router.push('/admin/products')}
-            className="border border-border/30 hover:border-foreground/30 text-xs font-bold uppercase tracking-widest py-3 text-center transition-all rounded-sm cursor-pointer"
+            className="border border-border/30 hover:border-foreground/30 text-xs font-bold uppercase tracking-widest py-3 text-center transition-all rounded-sm cursor-pointer min-h-[44px] flex items-center justify-center"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="bg-foreground text-background text-xs font-bold uppercase tracking-widest py-3 hover:bg-foreground/80 transition-colors rounded-sm disabled:opacity-50 cursor-pointer"
+            className="bg-foreground text-background text-xs font-bold uppercase tracking-widest py-3 hover:bg-foreground/80 transition-colors rounded-sm disabled:opacity-50 cursor-pointer min-h-[44px] flex items-center justify-center shadow-lg"
           >
             {submitting ? 'Saving...' : initialData ? 'Update Drop' : 'Create Drop'}
           </button>
