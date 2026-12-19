@@ -20,7 +20,7 @@ export default async function NewProductPage() {
   ])
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7 max-w-[960px] mx-auto">
       {/* Navigation & Header */}
       <div className="space-y-4">
         <div>
@@ -32,12 +32,10 @@ export default async function NewProductPage() {
           </Link>
         </div>
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-wide">
-            New Drop
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+            Add product
           </h1>
-          <p className="text-[10px] text-foreground/45 uppercase tracking-widest font-bold">
-            Create a new 1-of-1 sustainable thrift product listing
-          </p>
+
         </div>
       </div>
 

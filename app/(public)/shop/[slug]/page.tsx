@@ -118,7 +118,7 @@ export default async function ProductPage({ params }: PageProps) {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
         {/* Left Column: Image Gallery */}
         <div className="md:col-span-7">
-          <ImageGallery images={product.images || []} />
+          <ImageGallery images={[...(product.images || [])].sort((a,b)=>Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order)} />
         </div>
 
         {/* Right Column: Information & Actions */}
@@ -128,7 +128,7 @@ export default async function ProductPage({ params }: PageProps) {
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/45">
                 {product.brand?.name || 'Curated'}
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wide">
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight">
                 {product.title}
               </h1>
             </div>
@@ -139,21 +139,21 @@ export default async function ProductPage({ params }: PageProps) {
           </div>
 
           {/* Metadata Specs Grid */}
-          <div className="grid grid-cols-2 gap-4 text-xs border-b border-border/20 pb-6">
+          <div className="grid grid-cols-2 gap-4 text-sm border-b border-border/20 pb-6">
             <div className="space-y-0.5">
-              <span className="text-[9px] uppercase tracking-wider text-foreground/45 block">Size</span>
+              <span className="text-sm text-foreground/65 block">Size</span>
               <span className="font-bold uppercase">{product.size || 'One Size'}</span>
             </div>
             <div className="space-y-0.5">
-              <span className="text-[9px] uppercase tracking-wider text-foreground/45 block">Condition</span>
+              <span className="text-sm text-foreground/65 block">Condition</span>
               <span className="font-bold uppercase">{product.condition}</span>
             </div>
             <div className="space-y-0.5">
-              <span className="text-[9px] uppercase tracking-wider text-foreground/45 block">Color</span>
-              <span className="font-bold uppercase">{product.color || 'Curated'}</span>
+              <span className="text-sm text-foreground/65 block">Color</span>
+              <span className="font-bold uppercase">{product.color || '—'}</span>
             </div>
             <div className="space-y-0.5">
-              <span className="text-[9px] uppercase tracking-wider text-foreground/45 block">Status</span>
+              <span className="text-sm text-foreground/65 block">Status</span>
               <span className="font-bold uppercase">{product.status}</span>
             </div>
           </div>

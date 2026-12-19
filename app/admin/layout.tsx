@@ -15,11 +15,11 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className="dark min-h-screen bg-background text-foreground flex flex-col md:flex-row border-t border-border/25">
+    <div className="admin-ui min-h-screen bg-background text-foreground">
       <AdminSidebar />
 
       {/* Main Admin Area */}
-      <main className="flex-1 p-6 md:p-10 max-w-7xl w-full mx-auto">
+      <main className="store-width py-7 md:py-10">
         {children}
       </main>
     </div>

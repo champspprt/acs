@@ -1,25 +1,28 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { type Product, type Category, type Brand } from '@/types'
 import { toast } from 'sonner'
+import Image from 'next/image'
+import Link from 'next/link'
+import { Check, ChevronDown, ImageIcon } from 'lucide-react'
 import ImageUploader from './ImageUploader'
 
 // Zod validation schema
 const productSchema = z.object({
-  title: z.string().min(3, 'Title must be at least 3 characters'),
-  slug: z.string().min(3, 'Slug must be at least 3 characters').regex(/^[a-z0-9-_]+$/, 'Slug must be lower-case alphanumeric (kebab-case)'),
+  title: z.string().trim().min(1, 'Enter a product name'),
+  slug: z.string().regex(/^[a-z0-9_-]*$/, 'Slug must be lower-case alphanumeric (kebab-case)'),
   description: z.string().optional().nullable(),
-  price: z.coerce.number().min(0, 'Price must be positive'),
-  category_id: z.string().min(1, 'Please select a category'),
-  brand_id: z.string().min(1, 'Please select a brand'),
+  price: z.number().min(0, 'Price must be positive'),
+  category_id: z.string(),
+  brand_id: z.string(),
   condition: z.enum(['new', 'excellent', 'good', 'fair']),
-  size: z.string().min(1, 'Size is required'),
-  color: z.string().min(1, 'Color is required'),
+  size: z.string().trim().min(1, 'Size is required'),
+  color: z.string().trim(),
   status: z.enum(['draft', 'available', 'reserved', 'sold', 'archived'])
 })
 
@@ -37,11 +40,11 @@ export default function ProductForm({
   brands
 }: ProductFormProps) {
   const router = useRouter()
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
-  const currencyCode = process.env.NEXT_PUBLIC_CURRENCY_CODE || 'NGN'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
+  const [uploading,setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [images, setImages] = useState<any[]>(
-    initialData?.images?.map((img) => ({
+  const [images, setImages] = useState<Array<{url:string; r2_key:string; sort_order:number; is_primary:boolean}>>(
+    initialData?.images?.slice().sort((a,b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order-b.sort_order).map((img) => ({
       url: img.url,
       r2_key: img.r2_key,
       sort_order: img.sort_order,
@@ -84,8 +87,8 @@ export default function ProductForm({
       setNewCatName('')
       setNewCatDesc('')
       setShowAddCat(false)
-    } catch (err: any) {
-      toast.error(err.message)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save')
     } finally {
       setSavingCat(false)
     }
@@ -113,8 +116,8 @@ export default function ProductForm({
       toast.success(`Brand "${newBrand.name}" added`)
       setNewBrandName('')
       setShowAddBrand(false)
-    } catch (err: any) {
-      toast.error(err.message)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save')
     } finally {
       setSavingBrand(false)
     }
@@ -125,40 +128,33 @@ export default function ProductForm({
     handleSubmit,
     setValue,
     watch,
-    control,
+
     formState: { errors }
   } = useForm<ProductFormData>({
-    resolver: zodResolver(productSchema) as any,
+    resolver: zodResolver(productSchema),
     defaultValues: {
       title: initialData?.title || '',
       slug: initialData?.slug || '',
       description: initialData?.description || '',
-      price: initialData?.price || 0,
+      price: initialData?.price,
       category_id: initialData?.category_id || '',
       brand_id: initialData?.brand_id || '',
-      condition: initialData?.condition || 'excellent',
+      condition: initialData?.condition || 'good',
       size: initialData?.size || '',
       color: initialData?.color || '',
-      status: initialData?.status || 'draft'
+      status: initialData?.status || 'available'
     }
   })
 
   const watchedTitle = watch('title')
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false)
-
-  // Auto-slug generation from title
-  useEffect(() => {
-    if (initialData || slugManuallyEdited) return
-    const slugified = watchedTitle
-      .toLowerCase()
-      .replace(/[^a-z0-9 -]/g, '') // remove invalid chars
-      .replace(/\s+/g, '-') // collapse whitespace and replace by -
-      .replace(/-+/g, '-') // collapse dashes
-    setValue('slug', slugified, { shouldValidate: true })
-  }, [watchedTitle, initialData, setValue, slugManuallyEdited])
+  const selectedSize = watch('size')
+  const price = watch('price')
+  const status = watch('status')
+  const condition = watch('condition')
 
   const onSubmit = async (data: ProductFormData) => {
-    if (images.length === 0 && data.status !== 'draft') {
+    if (uploading || submitting) return
+    if (images.length === 0) {
       toast.error('Please upload at least one image before launching')
       return
     }
@@ -167,8 +163,14 @@ export default function ProductForm({
     const url = initialData ? `/api/admin/products/${initialData.id}` : '/api/admin/products'
     const method = initialData ? 'PATCH' : 'POST'
 
+    const base = data.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'piece'
     const payload = {
       ...data,
+      slug: data.slug || initialData?.slug || base + '-' + crypto.randomUUID().slice(0,8),
+      size: data.size.toUpperCase(),
+      color: data.color || null,
+      brand_id: data.brand_id || null,
+      category_id: data.category_id || null,
       images: images.map((img, i) => ({
         ...img,
         sort_order: i,
@@ -191,58 +193,42 @@ export default function ProductForm({
       toast.success(initialData ? 'Product updated successfully' : 'Product created successfully')
       router.push('/admin/products')
       router.refresh()
-    } catch (err: any) {
-      toast.error(err.message || 'An error occurred')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-24 lg:pb-0">
-      {/* Left Column - Product Meta Details */}
-      <div className="lg:col-span-7 space-y-6">
-        <div className="space-y-4">
-          {/* Title */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-              Product Title
-            </label>
-            <input
-              type="text"
-              {...register('title')}
-              placeholder="e.g. 1-of-1 Arc'teryx Alpha SV Shell"
-              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold min-h-[42px] sm:min-h-[38px]"
-            />
-            {errors.title && (
-              <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                {errors.title.message}
-              </span>
-            )}
-          </div>
-
-          {/* Slug */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-              URL Slug
-            </label>
-            <input
-              type="text"
-              {...register('slug')}
-              onChange={(e) => {
-                setSlugManuallyEdited(true)
-                setValue('slug', e.target.value.toLowerCase().replace(/\s+/g, '-'), { shouldValidate: true })
-              }}
-              placeholder="arcteryx-alpha-sv-shell"
-              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-mono text-foreground/65 min-h-[42px] sm:min-h-[38px]"
-            />
-            {errors.slug && (
-              <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                {errors.slug.message}
-              </span>
-            )}
-          </div>
-
+    <form onSubmit={handleSubmit(onSubmit)} className="product-editor">
+      <div className="min-w-0 space-y-5">
+        <ImageUploader images={images} onChange={setImages} onBusy={setUploading} />
+        <label>Product name
+          <input required {...register('title')} placeholder="e.g. PUMA Jacket" />
+          {errors.title && <small>{errors.title.message}</small>}
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          <label>Price ({currencySymbol})
+            <input required type="number" min="0" step="0.01" inputMode="decimal" {...register('price',{valueAsNumber:true})} placeholder="299"/>
+            {errors.price && <small>{errors.price.message}</small>}
+          </label>
+          <label>Size
+            <input required {...register('size')} placeholder="S, 32, OS…" />
+            {errors.size && <small>{errors.size.message}</small>}
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {['XS','S','M','L','XL','XXL','OS'].map(size=>
+            <button type="button" className="size-btn" key={size} aria-pressed={selectedSize.toUpperCase()===size}
+              onClick={()=>setValue('size',size,{shouldValidate:true})}>{size}</button>)}
+        </div>
+        <details className="group border-y border-border" open={errors.slug ? true : undefined}>
+          <summary className="flex items-center gap-3 py-4 text-sm font-bold">
+            More details <span className="text-foreground/60 font-normal">Optional</span>
+            <ChevronDown className="ml-auto group-open:rotate-180" size={18}/>
+          </summary>
+          <div className="space-y-5 pb-5">
           {/* Brand & Category Select fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Category */}
@@ -263,7 +249,7 @@ export default function ProductForm({
                 {...register('category_id')}
                 className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer min-h-[42px] sm:min-h-[38px]"
               >
-                <option value="" disabled className="bg-background">Select Category</option>
+                <option value="" className="bg-background">No category</option>
                 {categoriesList.map((c) => (
                   <option key={c.id} value={c.id} className="bg-background">{c.name}</option>
                 ))}
@@ -319,7 +305,7 @@ export default function ProductForm({
                 {...register('brand_id')}
                 className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer min-h-[42px] sm:min-h-[38px]"
               >
-                <option value="" disabled className="bg-background">Select Brand</option>
+                <option value="" className="bg-background">No brand</option>
                 {brandsList.map((b) => (
                   <option key={b.id} value={b.id} className="bg-background">{b.name}</option>
                 ))}
@@ -351,151 +337,41 @@ export default function ProductForm({
             </div>
           </div>
 
-          {/* Pricing & Specifications */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Price */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-                Price ({currencySymbol} {currencyCode})
-              </label>
-              <input
-                type="number"
-                {...register('price')}
-                placeholder="45000"
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-black min-h-[42px] sm:min-h-[38px]"
-              />
-              {errors.price && (
-                <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                  {errors.price.message}
-                </span>
-              )}
-            </div>
 
-            {/* Condition */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-                Condition
-              </label>
-              <select
-                {...register('condition')}
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold cursor-pointer min-h-[42px] sm:min-h-[38px]"
-              >
-                <option value="new" className="bg-background">New / Deadstock</option>
-                <option value="excellent" className="bg-background">Excellent / Like New</option>
-                <option value="good" className="bg-background">Good / Light Wear</option>
-                <option value="fair" className="bg-background">Fair / Distressed</option>
-              </select>
-              {errors.condition && (
-                <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                  {errors.condition.message}
-                </span>
-              )}
+            <div className="grid grid-cols-2 gap-4">
+              <label>Colour<input {...register('color')} /></label>
+              <label>Condition<select {...register('condition')}>
+                {['new','excellent','good','fair'].map(v=><option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}
+              </select></label>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {/* Size */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-                Size
-              </label>
-              <input
-                type="text"
-                {...register('size')}
-                placeholder="e.g. M, L, OS, W32/L30"
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold uppercase min-h-[42px] sm:min-h-[38px]"
-              />
-              {errors.size && (
-                <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                  {errors.size.message}
-                </span>
-              )}
-            </div>
-
-            {/* Color */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-                Color
-              </label>
-              <input
-                type="text"
-                {...register('color')}
-                placeholder="e.g. Charcoal Black"
-                className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-semibold min-h-[42px] sm:min-h-[38px]"
-              />
-              {errors.color && (
-                <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                  {errors.color.message}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-              Garment Description
+            <label>Status<select {...register('status')}>
+              {['available','reserved','sold','draft','archived'].map(v=><option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}
+            </select></label>
+            <label>Description<textarea {...register('description')} rows={4}/></label>
+            <label>URL slug<input {...register('slug')} placeholder="Generated automatically" />
+              {errors.slug && <small>{errors.slug.message}</small>}
             </label>
-            <textarea
-              {...register('description')}
-              rows={6}
-              placeholder="Provide sizing details, measurements (pit-to-pit, length), fabrics, defects/patina, and styling recommendations."
-              className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-light leading-relaxed resize-none"
-            />
-            {errors.description && (
-              <span className="text-[10px] font-bold text-destructive uppercase tracking-wide">
-                {errors.description.message}
-              </span>
-            )}
           </div>
-        </div>
-      </div>
-
-      {/* Right Column - Status, Images & Launch Button */}
-      <div className="lg:col-span-5 space-y-6">
-        {/* Status Dropdown */}
-        <div className="space-y-1.5 bg-secondary/5 border border-border/10 p-4 sm:p-5 rounded-sm">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60 block">
-            Publication Status
-          </label>
-          <select
-            {...register('status')}
-            className="w-full bg-secondary/20 border border-border/25 px-3 py-2.5 text-sm sm:text-xs text-foreground outline-none focus:border-foreground/40 transition-all rounded-sm font-bold uppercase tracking-wide cursor-pointer min-h-[42px] sm:min-h-[38px]"
-          >
-            <option value="draft" className="bg-background">Draft (Hidden)</option>
-            <option value="available" className="bg-background">Available (On Catalog)</option>
-            <option value="reserved" className="bg-background">Reserved (In Cart)</option>
-            <option value="sold" className="bg-background">Sold Out</option>
-            <option value="archived" className="bg-background">Archived (Purged)</option>
-          </select>
-          <p className="text-[9px] text-foreground/45 uppercase tracking-wider leading-normal mt-2">
-            ⚠️ Only <span className="font-bold">Available</span>, <span className="font-bold">Reserved</span>, and <span className="font-bold">Sold</span> products are visible to public visitors.
-          </p>
-        </div>
-
-        {/* Media Uploader */}
-        <div className="border border-border/15 p-4 sm:p-5 rounded-sm bg-secondary/5">
-          <ImageUploader images={images} onChange={setImages} />
-        </div>
-
-        {/* Sticky Mobile & Desktop Submit Bar */}
-        <div className="fixed bottom-0 left-0 right-0 p-3 bg-background/95 backdrop-blur-md border-t border-border/20 z-40 lg:relative lg:p-0 lg:border-none lg:bg-transparent lg:backdrop-blur-none grid grid-cols-2 gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={() => router.push('/admin/products')}
-            className="border border-border/30 hover:border-foreground/30 text-xs font-bold uppercase tracking-widest py-3 text-center transition-all rounded-sm cursor-pointer min-h-[44px] flex items-center justify-center"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="bg-foreground text-background text-xs font-bold uppercase tracking-widest py-3 hover:bg-foreground/80 transition-colors rounded-sm disabled:opacity-50 cursor-pointer min-h-[44px] flex items-center justify-center shadow-lg"
-          >
-            {submitting ? 'Saving...' : initialData ? 'Update Drop' : 'Create Drop'}
+        </details>
+        <p className="text-sm capitalize text-foreground/70">{status} · {condition} condition</p>
+        <div className="flex items-center justify-end gap-5">
+          <Link href="/admin/products" className="text-sm">Cancel</Link>
+          <button disabled={uploading || submitting} className="inline-flex items-center justify-center gap-2 bg-foreground text-background rounded-lg px-6 py-3 font-semibold text-sm disabled:opacity-50">
+            <Check size={18}/> {uploading ? 'Uploading…' : submitting ? 'Saving…' : 'Save product'}
           </button>
         </div>
       </div>
+      <aside className="hidden lg:block sticky top-6 border border-border p-5 rounded-2xl space-y-3">
+        <div className="text-xs uppercase tracking-widest font-semibold">Shop preview</div>
+        <div className="relative aspect-[4/5] grid place-items-center bg-secondary rounded-xl overflow-hidden">
+          {images[0] ? <Image src={images[0].url} alt="Cover preview" fill sizes="320px" className="object-cover"/> : <ImageIcon size={42} className="opacity-40"/>}
+        </div>
+        <div className="flex justify-between gap-2 font-bold">
+          <span className="break-all">{watchedTitle || 'Product name'}</span>
+          <span>{currencySymbol}{Number.isFinite(price) ? price : '—'}</span>
+        </div>
+        <p className="text-sm capitalize">Size {selectedSize.toUpperCase() || '—'} · {condition}</p>
+      </aside>
     </form>
   )
 }

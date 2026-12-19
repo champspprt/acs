@@ -68,114 +68,27 @@ export default function ProductCard({ product }: ProductCardProps) {
   const isNew = isNewProduct(product.created_at)
 
   return (
-    <>
-      <Link
-        href={`/shop/${product.slug}`}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        className="group relative flex flex-col space-y-3 cursor-pointer"
-      >
-        {/* Image Frame */}
-        <div className="relative aspect-[3/4] w-full overflow-hidden bg-secondary rounded-sm border border-border/10">
-          {/* Main image */}
-          {primaryImage && (
-            <Image
-              src={hovered && secondaryImage ? secondaryImage.url : primaryImage.url}
-              alt={product.title}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover transition-all duration-500"
-            />
-          )}
-
-          {/* NEW Badge */}
-          {isNew && !isSold && (
-            <div className="absolute top-3 left-3 z-10">
-              <span className="inline-flex items-center gap-1 text-[9px] font-bold tracking-widest uppercase bg-foreground text-background px-2.5 py-1 rounded-sm shadow-sm">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                New
-              </span>
-            </div>
-          )}
-
-          {/* SOLD / RESERVED Badge Overlays */}
-          {isSold && (
-            <div className="absolute inset-0 bg-background/45 backdrop-blur-[2px] flex items-center justify-center">
-              <span className="text-[10px] font-bold tracking-[0.25em] text-white bg-foreground/95 px-4 py-2 uppercase shadow-sm">
-                Sold Out
-              </span>
-            </div>
-          )}
-          {isReserved && !isSold && (
-            <div className="absolute inset-0 bg-background/30 flex items-center justify-center">
-              <span className="text-[10px] font-bold tracking-[0.25em] text-foreground bg-background/95 px-4 py-2 uppercase border border-border shadow-sm">
-                Reserved
-              </span>
-            </div>
-          )}
-
-          {/* Quick View Button (desktop hover) */}
-          <button
-            onClick={handleQuickView}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 inline-flex items-center gap-1.5 bg-background/90 backdrop-blur-sm text-foreground text-[9px] font-bold uppercase tracking-widest px-4 py-2.5 rounded-sm shadow-lg border border-border/20 hover:bg-background"
-            aria-label="Quick view"
-          >
-            <Eye className="h-3 w-3" />
-            Quick View
-          </button>
-
-          {/* Wishlist Heart Icon Toggle Overlay */}
-          <button
-            onClick={handleWishlistToggle}
-            className="absolute top-3 right-3 z-10 p-2 rounded-full bg-background/80 hover:bg-background text-foreground/75 hover:text-foreground transition-all shadow-sm border border-border/15"
-            aria-label="Wishlist toggle"
-          >
-            <Heart
-              className={`h-4 w-4 transition-colors ${
-                isWishlisted ? 'fill-foreground text-foreground' : 'text-foreground/70'
-              }`}
-            />
-          </button>
+    <article className="relative min-w-0">
+      <Link href={`/shop/${product.slug}`} className="block" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+        <div className="relative aspect-[4/4.85] bg-secondary rounded-xl overflow-hidden mb-3">
+          {primaryImage && <Image fill src={hovered && secondaryImage ? secondaryImage.url : primaryImage.url}
+            alt={product.title} sizes="(max-width: 700px) 45vw, 25vw" className="object-cover" />}
+          {(isNew || isSold || isReserved) && <span className="absolute bottom-2 left-2 bg-background rounded px-2 py-1 uppercase text-[10px] font-bold">
+            {isSold ? 'Sold' : isReserved ? 'Reserved' : 'New'}
+          </span>}
         </div>
-
-        {/* Product Details Block */}
-        <div className="flex flex-col space-y-1">
-          <div className="flex justify-between items-start gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground/80 truncate">
-              {product.title}
-            </h3>
-            <span className="text-xs font-black">
-              {currencySymbol}{product.price.toLocaleString()}
-            </span>
-          </div>
-          
-          {/* Secondary Meta Row */}
-          <div className="flex justify-between items-center text-[10px] text-foreground/45 uppercase tracking-wide">
-            <span>{product.brand?.name || 'Curated'}</span>
-            <span>Size: {product.size || 'OS'}</span>
-          </div>
-          
-          {/* Condition Info — improved visibility */}
-          <div className="flex items-center gap-1.5 pt-0.5">
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${
-              product.condition === 'new' ? 'bg-emerald-500' :
-              product.condition === 'excellent' ? 'bg-blue-500' :
-              product.condition === 'good' ? 'bg-amber-500' :
-              'bg-orange-500'
-            }`} />
-            <span className="text-[9px] uppercase font-bold tracking-wider text-foreground/50">
-              {product.condition}
-            </span>
-          </div>
+        {product.brand && <small className="text-foreground/65">{product.brand.name}</small>}
+        <div className="flex flex-wrap justify-between gap-1 font-bold tracking-tight text-sm sm:text-base my-1">
+          <h3 className="break-words max-w-full">{product.title}</h3>
+          <span>{currencySymbol}{Number(product.price).toLocaleString('en-IN')}</span>
         </div>
+        <small className="text-foreground/65 capitalize">Size {product.size?.toUpperCase() || 'OS'} · {product.condition}</small>
       </Link>
-
-      {/* Quick View Modal */}
-      <QuickViewModal
-        product={product}
-        isOpen={quickViewOpen}
-        onClose={() => setQuickViewOpen(false)}
-      />
-    </>
+      <button className="absolute left-2 top-2 rounded-full bg-background p-2" onClick={handleQuickView} aria-label="Quick view"><Eye size={17}/></button>
+      <button className="absolute right-2 top-2 rounded-full bg-background p-2" onClick={handleWishlistToggle} aria-pressed={isWishlisted} aria-label="Wishlist toggle">
+        <Heart size={17} className={isWishlisted?'fill-current':''}/>
+      </button>
+      <QuickViewModal product={product} isOpen={quickViewOpen} onClose={() => setQuickViewOpen(false)} />
+    </article>
   )
 }

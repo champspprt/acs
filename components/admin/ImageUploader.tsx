@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Upload, X, Star, ArrowUp, ArrowDown, Camera, Loader2 } from 'lucide-react'
+import { Upload, X, ArrowUp, ArrowDown, Camera, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import Image from 'next/image'
-import imageCompression from 'browser-image-compression'
 import { optimizeImage } from '@/lib/image-optimizer'
 
 interface UploadedImage {
@@ -16,12 +15,15 @@ interface UploadedImage {
 }
 
 interface ImageUploaderProps {
+  onBusy?: (busy: boolean) => void
   images: UploadedImage[]
   onChange: (images: UploadedImage[]) => void
 }
 
-export default function ImageUploader({ images, onChange }: ImageUploaderProps) {
+export default function ImageUploader({ images, onChange, onBusy }: ImageUploaderProps) {
   const [uploading, setUploading] = useState(false)
+  const replaceIndex = useRef<number | null>(null)
+  const replaceRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
 
@@ -31,6 +33,8 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
   const [capturing, setCapturing] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const mediaStreamRef = useRef<MediaStream | null>(null)
+
+  useEffect(() => { onBusy?.(uploading || capturing) }, [uploading, capturing, onBusy])
 
   // Compression options state
   const [showSettings, setShowSettings] = useState(false)
@@ -169,10 +173,16 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
       const uploadPromises = compressedFiles.map((file) => processFile(file))
       const newImages = await Promise.all(uploadPromises)
 
-      const updated = [...images, ...newImages].map((img, idx) => ({
+      const next = [...images]
+      if (e.target === replaceRef.current && replaceIndex.current !== null) {
+        next[replaceIndex.current] = newImages[0]
+      } else {
+        next.push(...newImages)
+      }
+      const updated = next.map((img, idx) => ({
         ...img,
         sort_order: idx,
-        is_primary: idx === 0 ? true : img.is_primary
+        is_primary: idx === 0
       }))
 
       onChange(updated)
@@ -182,6 +192,8 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
       toast.error(err.message || 'Image upload failed', { id: toastId })
     } finally {
       setUploading(false)
+      replaceIndex.current = null
+      if (replaceRef.current) replaceRef.current.value = ''
       if (fileInputRef.current) fileInputRef.current.value = ''
       if (cameraInputRef.current) cameraInputRef.current.value = ''
     }
@@ -250,7 +262,7 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
       const updated = [...images, newImg].map((img, idx) => ({
         ...img,
         sort_order: idx,
-        is_primary: idx === 0 ? true : img.is_primary
+        is_primary: idx === 0
       }))
       
       onChange(updated)
@@ -269,17 +281,15 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
       .map((img, idx) => ({
         ...img,
         sort_order: idx,
-        is_primary: idx === 0 ? true : img.is_primary
+        is_primary: idx === 0
       }))
     onChange(updated)
   }
 
   const setPrimary = (index: number) => {
-    const updated = images.map((img, idx) => ({
-      ...img,
-      is_primary: idx === index
-    }))
-    onChange(updated)
+    const ordered = [...images]
+    ordered.unshift(...ordered.splice(index, 1))
+    onChange(ordered.map((img, i) => ({...img, sort_order:i, is_primary:i===0})))
   }
 
   const moveImage = (index: number, direction: 'up' | 'down') => {
@@ -294,7 +304,7 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
     const final = updated.map((img, idx) => ({
       ...img,
       sort_order: idx,
-      is_primary: idx === 0 ? true : img.is_primary
+      is_primary: idx === 0
     }))
 
     onChange(final)
@@ -302,11 +312,12 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
 
   return (
     <div className="space-y-4">
+      <input hidden ref={replaceRef} type="file" accept="image/*" onChange={handleFileChange} aria-label="Replacement photo"/>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">
-              Product Images
+            <label className="text-sm font-semibold">
+              Product photos
             </label>
             <button
               type="button"
@@ -316,8 +327,8 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
               Settings
             </button>
           </div>
-          <span className="text-[10px] text-foreground/45 uppercase font-medium">
-            {images.length} uploaded (First is cover)
+          <span className="text-xs text-foreground/70">
+            First photo is the cover
           </span>
         </div>
 
@@ -368,80 +379,35 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
 
       {/* Grid of uploaded images */}
       {images.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
+        <fieldset disabled={uploading || capturing} className="grid grid-cols-3 sm:grid-cols-4 gap-3">
           {images.map((img, idx) => (
-            <div
-              key={img.r2_key + idx}
-              className="group relative aspect-[3/4] border border-border/15 bg-secondary/10 rounded-sm overflow-hidden flex flex-col justify-end"
-            >
-              <Image
-                src={img.url}
-                alt="Product thumbnail"
-                fill
-                sizes="(max-w-7xl) 20vw, 30vw"
-                className="object-cover"
-              />
-
-              {/* Cover badge */}
-              {img.is_primary && (
-                <div className="absolute top-2 left-2 bg-foreground text-background text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-sm shadow-sm flex items-center gap-1">
-                  <Star className="h-2.5 w-2.5 fill-background stroke-background" /> Cover
-                </div>
-              )}
-
-              {/* Action Toolbar */}
-              <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveImage(idx, 'up')}
-                      className="p-1 rounded-sm bg-secondary text-foreground hover:bg-foreground hover:text-background transition-colors disabled:opacity-30 cursor-pointer"
-                    >
-                      <ArrowUp className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === images.length - 1}
-                      onClick={() => moveImage(idx, 'down')}
-                      className="p-1 rounded-sm bg-secondary text-foreground hover:bg-foreground hover:text-background transition-colors disabled:opacity-30 cursor-pointer"
-                    >
-                      <ArrowDown className="h-3 w-3" />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeImage(idx)}
-                    className="p-1 rounded-sm bg-destructive/15 text-destructive hover:bg-destructive hover:text-white transition-colors cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {!img.is_primary && (
-                  <button
-                    type="button"
-                    onClick={() => setPrimary(idx)}
-                    className="w-full bg-foreground text-background text-[9px] font-black uppercase tracking-widest py-1.5 rounded-sm hover:opacity-90 transition-opacity cursor-pointer"
-                  >
-                    Set as Cover
-                  </button>
-                )}
+            <div key={img.r2_key + idx}>
+              <div className="relative aspect-square rounded-lg overflow-hidden">
+                <Image src={img.url} alt={'Photo '+(idx+1)} fill sizes="160px" className="object-cover"/>
+                <button type="button" aria-label={'Remove photo '+(idx+1)} onClick={()=>removeImage(idx)}
+                  className="absolute top-1 right-1 p-1.5 bg-black/75 text-white rounded-full"><X size={15}/></button>
+                <button type="button" disabled={idx===0} onClick={()=>setPrimary(idx)}
+                  className={`absolute bottom-1 inset-x-1 text-[11px] font-bold py-1 rounded ${idx===0?'bg-[#cdf950] text-black':'bg-black/75 text-white'}`}>
+                  {idx===0?'✓ Cover':'Set cover'}
+                </button>
+              </div>
+              <div className="flex justify-between items-center text-xs py-2">
+                <button type="button" aria-label="Move earlier" disabled={!idx} onClick={()=>moveImage(idx,'up')} className="disabled:opacity-25"><ArrowUp size={14}/></button>
+                <button type="button" onClick={()=>{replaceIndex.current=idx;replaceRef.current?.click()}}>Replace</button>
+                <button type="button" aria-label="Move later" disabled={idx===images.length-1} onClick={()=>moveImage(idx,'down')} className="disabled:opacity-25"><ArrowDown size={14}/></button>
               </div>
             </div>
           ))}
-        </div>
+        </fieldset>
       )}
 
       {/* Upload Drag/Click Zone Split */}
-      <div className={`grid grid-cols-1 sm:grid-cols-3 gap-4 ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+      <div className={`grid grid-cols-2 sm:grid-cols-3 gap-2 ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
         
-        {/* 1. Browse Gallery */}
+        {/* 1. Add photos */}
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="border border-dashed border-border/40 hover:border-foreground/40 bg-secondary/5 hover:bg-secondary/15 py-6 px-4 rounded-sm text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
+          className="border border-dashed border-foreground/35 hover:border-foreground/60 bg-secondary/60 py-5 px-2 rounded-xl text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
         >
           <input
             type="file"
@@ -451,21 +417,21 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
             accept="image/*"
             className="hidden"
           />
-          <Upload className="h-5 w-5 text-foreground/40" />
+          <Upload className="size-9 p-2 bg-[#cdf950] text-black rounded-full" />
           <div className="space-y-0.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Browse Gallery
+            <p className="text-xs font-bold text-foreground">
+              Add photos
             </p>
-            <p className="text-[8px] text-foreground/45 uppercase tracking-widest font-semibold">
+            <p className="text-[11px] text-foreground/60">
               Select multiple photos
             </p>
           </div>
         </div>
 
-        {/* 2. Take Photo (Native camera capture) */}
+        {/* 2. Take photo (Native camera capture) */}
         <div
           onClick={() => cameraInputRef.current?.click()}
-          className="border border-dashed border-border/40 hover:border-foreground/40 bg-secondary/5 hover:bg-secondary/15 py-6 px-4 rounded-sm text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
+          className="border border-dashed border-foreground/35 hover:border-foreground/60 bg-secondary/60 py-5 px-2 rounded-xl text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
         >
           <input
             type="file"
@@ -477,10 +443,10 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
           />
           <Camera className="h-5 w-5 text-foreground/40" />
           <div className="space-y-0.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Take Photo
+            <p className="text-xs font-bold text-foreground">
+              Take photo
             </p>
-            <p className="text-[8px] text-foreground/45 uppercase tracking-widest font-semibold">
+            <p className="text-[11px] text-foreground/60">
               Direct device camera
             </p>
           </div>
@@ -490,7 +456,7 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
         <button
           type="button"
           onClick={openInAppCamera}
-          className="border border-dashed border-border/40 hover:border-foreground/40 bg-secondary/5 hover:bg-secondary/15 py-6 px-4 rounded-sm text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 text-left"
+          className="col-span-2 sm:col-span-1 border border-dashed border-foreground/35 hover:border-foreground/60 bg-secondary/60 py-5 px-2 rounded-xl text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 text-left"
         >
           <div className="relative">
             <Camera className="h-5 w-5 text-foreground/40" />
@@ -500,11 +466,11 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
             </span>
           </div>
           <div className="space-y-0.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Multi-Shot Camera
+            <p className="text-xs font-bold text-foreground">
+              Multi-shot camera
             </p>
-            <p className="text-[8px] text-foreground/45 uppercase tracking-widest font-semibold">
-              Live sequential capture
+            <p className="text-[11px] text-foreground/60">
+              Capture several photos
             </p>
           </div>
         </button>

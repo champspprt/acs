@@ -16,9 +16,10 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
   const activeCategory = searchParams.get('category') || ''
   const activeBrand = searchParams.get('brand') || ''
   const activeCondition = searchParams.get('condition') || ''
+  const activeStatus = searchParams.get('status') || 'available'
   const activeSize = searchParams.get('size') || ''
 
-  const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'OS']
+  const sizes = [...new Set(['XS','S','M','L','XL','XXL','OS',activeSize].filter(Boolean))]
   const conditions = [
     { label: 'New', value: 'new' },
     { label: 'Excellent', value: 'excellent' },
@@ -28,6 +29,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
 
   const updateFilter = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString())
+    params.delete('page')
     if (value) {
       params.set(key, value)
     } else {
@@ -40,7 +42,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
     router.push('/shop', { scroll: false })
   }
 
-  const hasActiveFilters = activeCategory || activeBrand || activeCondition || activeSize
+  const hasActiveFilters = activeCategory || activeBrand || activeCondition || activeSize || activeStatus !== 'available'
 
   return (
     <div className="space-y-8 flex-shrink-0 w-full md:w-64">
@@ -59,15 +61,23 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
         )}
       </div>
 
+      <label className="block text-sm font-semibold">Availability
+        <select value={activeStatus} onChange={e=>updateFilter('status',e.target.value)}
+          className="w-full rounded-lg border border-border bg-background p-2 mt-2 font-normal">
+          <option value="available">Available</option>
+          <option value="reserved">Reserved</option>
+          <option value="sold">Sold</option>
+        </select>
+      </label>
       {/* Categories */}
       <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-foreground/50">
+        <h4 className="text-sm font-semibold">
           Categories
         </h4>
         <div className="flex flex-col space-y-2">
           <button
             onClick={() => updateFilter('category', '')}
-            className={`text-xs text-left uppercase tracking-wide transition-colors ${
+            className={`text-sm text-left transition-colors ${
               !activeCategory ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
             }`}
           >
@@ -77,7 +87,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
             <button
               key={cat.id}
               onClick={() => updateFilter('category', cat.slug)}
-              className={`text-xs text-left uppercase tracking-wide transition-colors ${
+              className={`text-sm text-left transition-colors ${
                 activeCategory === cat.slug ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
               }`}
             >
@@ -89,13 +99,13 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
 
       {/* Brands */}
       <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-foreground/50">
+        <h4 className="text-sm font-semibold">
           Brands
         </h4>
         <div className="flex flex-col space-y-2">
           <button
             onClick={() => updateFilter('brand', '')}
-            className={`text-xs text-left uppercase tracking-wide transition-colors ${
+            className={`text-sm text-left transition-colors ${
               !activeBrand ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
             }`}
           >
@@ -105,7 +115,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
             <button
               key={br.id}
               onClick={() => updateFilter('brand', br.slug)}
-              className={`text-xs text-left uppercase tracking-wide transition-colors ${
+              className={`text-sm text-left transition-colors ${
                 activeBrand === br.slug ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
               }`}
             >
@@ -117,7 +127,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
 
       {/* Sizes */}
       <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-foreground/50">
+        <h4 className="text-sm font-semibold">
           Size
         </h4>
         <div className="grid grid-cols-4 gap-2">
@@ -125,7 +135,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
             <button
               key={sz}
               onClick={() => updateFilter('size', activeSize === sz ? '' : sz)}
-              className={`border text-[10px] font-bold uppercase py-2 transition-all rounded-sm flex items-center justify-center ${
+              className={`border text-[10px] font-bold uppercase py-2 transition-all rounded-lg flex items-center justify-center ${
                 activeSize === sz
                   ? 'bg-foreground text-background border-foreground'
                   : 'border-border/30 hover:border-foreground/40 text-foreground/70'
@@ -139,13 +149,13 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
 
       {/* Conditions */}
       <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-foreground/50">
+        <h4 className="text-sm font-semibold">
           Condition
         </h4>
         <div className="flex flex-col space-y-2">
           <button
             onClick={() => updateFilter('condition', '')}
-            className={`text-xs text-left uppercase tracking-wide transition-colors ${
+            className={`text-sm text-left transition-colors ${
               !activeCondition ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
             }`}
           >
@@ -155,7 +165,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
             <button
               key={cond.value}
               onClick={() => updateFilter('condition', cond.value)}
-              className={`text-xs text-left uppercase tracking-wide transition-colors ${
+              className={`text-sm text-left transition-colors ${
                 activeCondition === cond.value ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
               }`}
             >

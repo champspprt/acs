@@ -7,6 +7,7 @@ import { X, Heart, ArrowRight, ShieldCheck, MessageCircle } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { type Product } from '@/types'
 import { useWishlistStore } from '@/store/useWishlistStore'
+import { BagAction } from '@/components/product/AddToBagButton'
 import { toast } from 'sonner'
 
 interface QuickViewModalProps {
@@ -48,7 +49,7 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
 
   if (!product) return null
 
-  const images = product.images || []
+  const images = [...(product.images || [])].sort((a,b)=>Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order)
   const primaryImage = images.find((img) => img.is_primary) || images[0]
   const currentImage = images[selectedImageIndex] || primaryImage
   const isWishlisted = wishlistItems.some((i) => i.product_id === product.id)
@@ -230,6 +231,7 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
 
                 {/* Actions */}
                 <div className="space-y-3 mt-auto pt-2">
+                  {isAvailable && <BagAction product={product} onAdded={onClose}/>}
                   <div className="flex gap-2">
                     {isAvailable && (
                       <button

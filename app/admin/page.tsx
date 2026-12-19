@@ -78,31 +78,31 @@ export default async function AdminDashboard() {
       {/* Title block */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wide">
+          <h1 className="text-3xl md:text-5xl font-bold tracking-tight">
             Dashboard
           </h1>
-          <p className="text-[10px] text-foreground/45 uppercase tracking-widest font-bold">
+          <p className="text-sm text-foreground/65 mt-2">
             Real-time status overview of ACS
           </p>
         </div>
         <div className="w-full sm:w-auto">
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center justify-center gap-2 bg-foreground text-background text-xs font-bold uppercase tracking-widest px-4 py-3 hover:bg-foreground/80 transition-colors rounded-sm w-full sm:w-auto min-h-[44px]"
+            className="inline-flex items-center justify-center gap-2 bg-foreground text-background text-sm font-bold px-5 py-3 hover:bg-foreground/80 transition-colors rounded-lg w-full sm:w-auto min-h-[44px]"
           >
-            <Plus className="h-4 w-4" /> Add Product
+            <Plus className="h-4 w-4" /> Add product
           </Link>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+      <div className="dashboard-stats grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
             <div
               key={stat.name}
-              className="border border-white/10 p-3.5 sm:p-6 rounded-sm bg-secondary/10 relative overflow-hidden transition-all duration-300 hover:border-white/20 hover:-translate-y-0.5 group shadow-[0_0_15px_rgba(255,255,255,0.04)]"
+              className="border border-border p-3.5 sm:p-6 rounded-lg bg-secondary/10 relative overflow-hidden transition-all duration-300 hover:border-white/20 hover:-translate-y-0.5 group shadow-[0_0_15px_rgba(255,255,255,0.04)]"
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-foreground/45 group-hover:text-foreground/60 transition-colors truncate">
@@ -136,7 +136,7 @@ export default async function AdminDashboard() {
             </Link>
           </div>
 
-          <div className="border border-white/10 rounded-sm overflow-hidden divide-y divide-white/5 bg-secondary/5 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-all duration-300">
+          <div className="border border-border rounded-lg overflow-hidden divide-y divide-border bg-secondary/5 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-all duration-300">
             {recentProducts.length === 0 ? (
               <div className="p-8 text-center text-xs text-foreground/45 uppercase font-bold">
                 No items in inventory
@@ -170,7 +170,7 @@ export default async function AdminDashboard() {
                     </span>
                     <Link
                       href={`/admin/products/${product.id}/edit`}
-                      className="text-[10px] font-bold uppercase tracking-widest border border-border/40 px-3 py-1.5 hover:bg-foreground hover:text-background hover:border-foreground transition-all rounded-sm text-center min-h-[36px] flex items-center justify-center"
+                      className="text-[10px] font-bold uppercase tracking-widest border border-border/40 px-3 py-1.5 hover:bg-foreground hover:text-background hover:border-foreground transition-all rounded-lg text-center min-h-[36px] flex items-center justify-center"
                     >
                       Edit
                     </Link>
@@ -190,7 +190,7 @@ export default async function AdminDashboard() {
             </span>
           </div>
 
-          <div className="border border-white/10 rounded-sm overflow-hidden divide-y divide-white/5 bg-secondary/5 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-all duration-300">
+          <div className="border border-border rounded-lg overflow-hidden divide-y divide-border bg-secondary/5 shadow-[0_0_15px_rgba(255,255,255,0.03)] hover:shadow-[0_0_20px_rgba(255,255,255,0.05)] transition-all duration-300">
             {recentWaitlist.length === 0 ? (
               <div className="p-8 text-center text-xs text-foreground/45 uppercase font-bold">
                 No active waitlist requests
@@ -212,7 +212,7 @@ export default async function AdminDashboard() {
                       })}
                     </span>
                   </div>
-                  <div className="bg-secondary/20 p-2 rounded-sm border border-border/10">
+                  <div className="bg-secondary/20 p-2 rounded-lg border border-border/10">
                     <span className="text-[9px] font-semibold uppercase tracking-wider text-foreground/45 block">
                       Requested Item
                     </span>

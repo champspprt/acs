@@ -18,6 +18,7 @@ interface PageProps {
     size?: string;
     sort?: 'newest' | 'price_asc' | 'price_desc';
     page?: string;
+    status?: string;
   }>;
 }
 
@@ -30,7 +31,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
     condition: resolvedParams.condition,
     size: resolvedParams.size,
     sort: resolvedParams.sort,
-    status: 'available', // Public sees only available items on the active catalog
+    status: resolvedParams.status === 'reserved' || resolvedParams.status === 'sold' ? resolvedParams.status : 'available',
   }
 
   // Parallel data fetching
@@ -53,11 +54,11 @@ export default async function ShopPage({ searchParams }: PageProps) {
       {/* Page Title & Sort Row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/25 pb-6">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-wide">
-            Catalog
+          <h1 className="shop-title">
+            Shop all
           </h1>
           <p className="text-[10px] text-foreground/45 uppercase tracking-widest font-bold">
-            Available Curated Pieces ({products.length})
+            Curated pieces ({products.length})
           </p>
         </div>
         <div className="flex items-center justify-end">
@@ -80,7 +81,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
         <div className="block md:hidden border-b border-border/10 pb-4">
           <details className="group">
             <summary className="list-none text-xs font-bold uppercase tracking-wider flex items-center justify-between cursor-pointer py-2">
-              <span>Toggle Filters</span>
+              <span>Filters</span>
               <span className="text-foreground/45 group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <div className="pt-4 animate-fade-in">
@@ -92,7 +93,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
         </div>
 
         {/* Product Grid */}
-        <div className="flex-grow">
+        <div className="flex-grow min-w-0">
           {paginatedProducts.length === 0 ? (
             <div className="flex h-[400px] flex-col items-center justify-center text-center space-y-4">
               <span className="text-lg font-semibold uppercase tracking-wide">No items found</span>
@@ -102,7 +103,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 sm:gap-y-12">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-8 sm:gap-y-12">
                 {paginatedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -117,6 +118,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                     if (resolvedParams.brand) params.set('brand', resolvedParams.brand)
                     if (resolvedParams.condition) params.set('condition', resolvedParams.condition)
                     if (resolvedParams.size) params.set('size', resolvedParams.size)
+                    if (filters.status) params.set('status',filters.status)
                     if (resolvedParams.sort) params.set('sort', resolvedParams.sort)
                     if (page > 1) params.set('page', String(page))
                     const href = `/shop${params.toString() ? `?${params.toString()}` : ''}`

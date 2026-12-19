@@ -15,7 +15,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
   if (!images || images.length === 0) {
-    return <div className="aspect-[3/4] w-full bg-secondary rounded-sm" />
+    return <div className="aspect-[4/5] max-h-[75vh] w-full bg-secondary rounded-xl" />
   }
 
   const activeImage = images[activeIdx] || images[0]
@@ -23,7 +23,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
   return (
     <div className="space-y-4">
       {/* Large Primary Display */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-secondary rounded-sm group border border-border/10">
+      <div className="relative aspect-[4/5] max-h-[75vh] w-full overflow-hidden bg-secondary rounded-xl group border border-border/10">
         <Image
           src={activeImage.url}
           alt="Product details"
@@ -36,7 +36,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
         {/* Zoom Lightbox Action Button */}
         <button
           onClick={() => setLightboxOpen(true)}
-          className="absolute bottom-4 right-4 p-2.5 rounded-full bg-background/80 hover:bg-background text-foreground/80 hover:text-foreground transition-all shadow-sm border border-border/10 opacity-0 group-hover:opacity-100 focus:opacity-100"
+          className="absolute bottom-4 right-4 p-2.5 rounded-full bg-background/80 hover:bg-background text-foreground/80 hover:text-foreground transition-all shadow-sm border border-border/10 "
           aria-label="Zoom image"
         >
           <ZoomIn className="h-4 w-4" />
@@ -50,7 +50,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
             <button
               key={img.id}
               onClick={() => setActiveIdx(idx)}
-              className={`relative aspect-[3/4] overflow-hidden bg-secondary rounded-sm border transition-all ${
+              className={`relative aspect-[4/5] max-h-[75vh] overflow-hidden bg-secondary rounded-xl border transition-all ${
                 idx === activeIdx
                   ? 'border-foreground ring-1 ring-foreground'
                   : 'border-border/30 hover:border-foreground/40'

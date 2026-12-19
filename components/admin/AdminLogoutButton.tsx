@@ -31,7 +31,7 @@ export default function AdminLogoutButton() {
     <button
       onClick={handleLogout}
       disabled={loading}
-      className="flex items-center gap-3 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-destructive/80 hover:text-destructive transition-colors disabled:opacity-50 text-left w-full cursor-pointer"
+      className="flex items-center gap-1 sm:gap-2 px-1 py-2 text-xs font-medium whitespace-nowrap text-destructive/80 hover:text-destructive transition-colors disabled:opacity-50 text-left w-full cursor-pointer"
     >
       <LogOut className="h-3.5 w-3.5" />
       <span>{loading ? 'Leaving...' : 'Sign Out'}</span>

@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Search, Heart, Sun, Moon, Menu, X } from 'lucide-react'
+import { Search, ShoppingBag, Heart, Sun, Moon, Menu, X } from 'lucide-react'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useWishlistStore } from '@/store/useWishlistStore'
+import { useBagStore } from '@/store/useBagStore'
 import { useUIStore } from '@/store/useUIStore'
 import { AnimatePresence, motion } from 'framer-motion'
 
@@ -13,7 +14,8 @@ export default function Header() {
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
   const { items: wishlistItems } = useWishlistStore()
-  const { setSearchOpen } = useUIStore()
+  const { setSearchOpen, setBagOpen } = useUIStore()
+  const bagCount = useBagStore(s=>s.items.length)
   
   const [scrolled, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -46,14 +48,14 @@ export default function Header() {
       <header
         className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md transition-all duration-300"
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="store-width flex h-16 lg:h-[78px] items-center justify-between">
           {/* Logo */}
-          <div className="flex lg:flex-1">
+          <div className="flex shrink-0 md:mr-12">
             <Link href="/" className="hover:opacity-80 transition-opacity flex items-center">
               <img
                 src="/logo.png"
                 alt="ACS Logo"
-                className="h-8 w-auto object-contain invert dark:invert-0 transition-all duration-300 ease-in-out"
+                className="h-8 w-[78px] md:w-[95px] object-cover invert dark:invert-0 transition-all duration-300 ease-in-out"
               />
             </Link>
           </div>
@@ -65,7 +67,7 @@ export default function Header() {
               return (
                 <Link
                   key={link.name}
-                  href={link.href}
+                  href={link.href} onClick={()=>setMobileMenuOpen(false)}
                   className={`text-sm font-medium tracking-wide transition-colors relative py-1 hover:text-foreground/80 ${
                     isActive ? 'text-foreground' : 'text-foreground/60'
                   }`}
@@ -84,14 +86,14 @@ export default function Header() {
           </nav>
 
           {/* Action Icons */}
-          <div className="flex flex-1 items-center justify-end space-x-2 sm:space-x-4">
+          <div className="flex flex-1 items-center justify-end space-x-0.5 sm:space-x-2">
             {/* Search Button */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none"
+              className="flex items-center gap-3 p-2 lg:px-4 text-foreground/75 lg:bg-secondary rounded-lg text-sm"
               aria-label="Search items"
             >
-              <Search className="h-5 w-5" />
+              <Search className="h-5 w-5" /><span className="hidden lg:block">Search pieces</span><kbd className="hidden lg:block text-xs ml-5">⌘ K</kbd>
             </button>
 
             {/* Dark Mode Toggle */}
@@ -106,7 +108,7 @@ export default function Header() {
             {/* Wishlist Link */}
             <Link
               href="/wishlist"
-              className="hidden sm:inline-flex p-2 text-foreground/60 hover:text-foreground transition-colors rounded-full hover:bg-secondary/80 focus:outline-none relative"
+              className="inline-flex p-2 relative"
               aria-label="Wishlist"
             >
               <Heart className="h-5 w-5" />
@@ -119,6 +121,10 @@ export default function Header() {
 
 
 
+            <button onClick={()=>setBagOpen(true)} aria-label="Your bag" className="p-2 relative">
+              <ShoppingBag size={20}/>
+              {mounted && bagCount > 0 && <span className="absolute top-0 right-0 rounded-full bg-[#cdf950] text-black text-[10px] font-bold size-4">{bagCount}</span>}
+            </button>
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -145,7 +151,7 @@ export default function Header() {
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
-                  href={link.href}
+                  href={link.href} onClick={()=>setMobileMenuOpen(false)}
                   className="text-base font-semibold tracking-wide text-foreground/80 hover:text-foreground py-2 border-b border-border/45"
                 >
                   {link.name}

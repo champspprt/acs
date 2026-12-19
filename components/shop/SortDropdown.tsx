@@ -9,6 +9,7 @@ export default function SortDropdown() {
 
   const handleSortChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString())
+    params.delete('page')
     if (value && value !== 'newest') {
       params.set('sort', value)
     } else {
@@ -23,7 +24,7 @@ export default function SortDropdown() {
       <select
         value={activeSort}
         onChange={(e) => handleSortChange(e.target.value)}
-        className="bg-transparent border-b border-foreground/10 pb-1 outline-none font-bold uppercase tracking-wider text-foreground cursor-pointer text-[10px]"
+        className="bg-background border border-border p-2 rounded-lg text-sm"
       >
         <option value="newest">Newest Drops</option>
         <option value="price_asc">Price: Low - High</option>

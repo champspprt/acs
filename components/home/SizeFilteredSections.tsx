@@ -1,101 +1,31 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import NewArrivalsCarousel from '@/components/home/NewArrivalsCarousel'
+import { useState } from 'react'
+import Link from 'next/link'
 import ProductCard from '@/components/shop/ProductCard'
-import ShopBySize from '@/components/home/ShopBySize'
-import AnimateOnScroll from '@/components/home/AnimateOnScroll'
-import { StaggerContainer, StaggerItem } from '@/components/home/AnimateOnScroll'
-import { type Product } from '@/types'
+import type { Product } from '@/types'
 
-interface SizeFilteredSectionsProps {
-  newArrivals: Product[]
-  featuredProducts: Product[]
-}
-
-export default function SizeFilteredSections({ newArrivals, featuredProducts }: SizeFilteredSectionsProps) {
-  const [sizeFilter, setSizeFilter] = useState<string | null>(null)
-
-  const availableSizes = useMemo(() => {
-    const sizes = new Set<string>()
-    newArrivals.forEach((p) => p.size && sizes.add(p.size.toUpperCase()))
-    featuredProducts.forEach((p) => p.size && sizes.add(p.size.toUpperCase()))
-    return Array.from(sizes)
-  }, [newArrivals, featuredProducts])
-
-  const filteredArrivals = useMemo(() => {
-    if (!sizeFilter) return newArrivals
-    return newArrivals.filter((p) => p.size?.toUpperCase() === sizeFilter.toUpperCase())
-  }, [newArrivals, sizeFilter])
-
-  const filteredPicks = useMemo(() => {
-    if (!sizeFilter) return featuredProducts
-    return featuredProducts.filter((p) => p.size?.toUpperCase() === sizeFilter.toUpperCase())
-  }, [featuredProducts, sizeFilter])
-
-  return (
-    <>
-      {/* Size Filter Bar */}
-      <ShopBySize onSizeChange={setSizeFilter} availableSizes={availableSizes} />
-
-      {/* New Arrivals (filtered) */}
-      {filteredArrivals.length > 0 ? (
-        <NewArrivalsCarousel products={filteredArrivals} />
-      ) : sizeFilter ? (
-        <div className="py-16 bg-secondary/10 text-center text-xs text-foreground/45 space-y-2">
-          <p>No new arrivals in size <strong className="text-foreground/70">{sizeFilter}</strong>.</p>
-          <button
-            onClick={() => setSizeFilter(null)}
-            className="text-[10px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground underline underline-offset-4 transition-colors"
-          >
-            Clear filter
-          </button>
-        </div>
-      ) : (
-        <div className="py-16 bg-secondary/10 text-center text-xs text-foreground/45">
-          No new arrivals listed yet. Check back soon.
-        </div>
-      )}
-
-      {/* Curator's Picks (filtered) */}
-      {filteredPicks.length > 0 && (
-        <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 border-t border-border/10">
-          <AnimateOnScroll variant="fade-up">
-            <div className="text-center space-y-3">
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/45">
-                Handpicked Items
-              </span>
-              <h2 className="text-2xl font-black uppercase tracking-wide">
-                Curator&apos;s Picks
-              </h2>
-              <div className="mx-auto h-[1.5px] w-12 bg-foreground" />
-            </div>
-          </AnimateOnScroll>
-
-          <StaggerContainer
-            className="grid grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8"
-            staggerDelay={0.08}
-          >
-            {filteredPicks.map((product) => (
-              <StaggerItem key={product.id}>
-                <ProductCard product={product} />
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        </section>
-      )}
-
-      {sizeFilter && filteredPicks.length === 0 && featuredProducts.length > 0 && (
-        <div className="py-16 text-center text-xs text-foreground/45 space-y-2 border-t border-border/10">
-          <p>No curator&apos;s picks in size <strong className="text-foreground/70">{sizeFilter}</strong>.</p>
-          <button
-            onClick={() => setSizeFilter(null)}
-            className="text-[10px] font-bold uppercase tracking-widest text-foreground/50 hover:text-foreground underline underline-offset-4 transition-colors"
-          >
-            Show all sizes
-          </button>
-        </div>
-      )}
-    </>
-  )
+export default function SizeFilteredSections({ newArrivals, featuredProducts }: {
+  newArrivals: Product[], featuredProducts: Product[]
+}) {
+  const [size, setSize] = useState('')
+  const sizes = [...new Set([...newArrivals,...featuredProducts].map(p=>p.size?.toUpperCase() || '').filter(Boolean))]
+  const fits = (p: Product) => !size || p.size?.toUpperCase() === size
+  const arrivals = newArrivals.filter(fits).slice(0,4)
+  const picks = featuredProducts.filter(p=>fits(p) && !arrivals.some(a=>a.id===p.id)).slice(0,4)
+  const grid = (list: Product[]) => <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 md:gap-x-5 gap-y-8">
+    {list.map(p=><ProductCard key={p.id} product={p}/>)}
+  </div>
+  return <section className="space-y-6 mt-10 scroll-mt-24" id="new-arrivals">
+    <div className="flex flex-wrap gap-4 justify-between items-center">
+      <h2 className="shop-title">New arrivals</h2>
+      <div className="flex items-center flex-wrap gap-1.5">
+        <span className="text-xs text-foreground/65 mr-1">Shop by size</span>
+        {['',...sizes].map(s=><button key={s} className="size-btn" aria-pressed={s===size} onClick={()=>setSize(s)}>{s || 'All'}</button>)}
+      </div>
+    </div>
+    {arrivals.length ? grid(arrivals) : <p>No new arrivals in this selection.</p>}
+    {picks.length > 0 && <><h2 className="shop-title pt-5">Curator’s picks</h2>{grid(picks)}</>}
+    <Link href={size?'/shop?size='+encodeURIComponent(size):'/shop'} className="inline-flex text-sm font-semibold underline underline-offset-4">Shop all {size && 'in '+size}</Link>
+  </section>
 }

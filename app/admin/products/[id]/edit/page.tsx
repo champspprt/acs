@@ -32,7 +32,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   ])
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7 max-w-[960px] mx-auto">
       {/* Navigation & Header */}
       <div className="space-y-4">
         <div>
@@ -44,12 +44,10 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
           </Link>
         </div>
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-wide">
-            Edit Drop
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+            Edit product
           </h1>
-          <p className="text-[10px] text-foreground/45 uppercase tracking-widest font-bold">
-            Modify product data or status for &quot;{product.title}&quot;
-          </p>
+
         </div>
       </div>
 
