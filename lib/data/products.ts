@@ -24,7 +24,7 @@ export async function getProducts(filters?: ProductFilters): Promise<Product[]> 
       images:product_images(*)
     `)
 
-  // Apply default filtering for public view (exclude draft/archived) unless admin status is requested
+  if (filters?.status === 'draft' || filters?.status === 'archived') return []
   if (filters?.status) {
     query = query.eq('status', filters.status)
   } else {
@@ -110,6 +110,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       images:product_images(*)
     `)
     .eq('slug', slug)
+    .in('status', ['available', 'reserved', 'sold'])
     .maybeSingle()
 
   if (error) {
@@ -248,28 +249,6 @@ export async function searchProducts(queryText: string): Promise<Product[]> {
 
   if (error) {
     console.error('Error searching products:', error)
-    return []
-  }
-
-  return data as Product[]
-}
-
-export async function getDraftProducts(limit = 4): Promise<Product[]> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('products')
-    .select(`
-      *,
-      category:categories(*),
-      brand:brands(*),
-      images:product_images(*)
-    `)
-    .eq('status', 'draft')
-    .order('created_at', { ascending: false })
-    .limit(limit)
-
-  if (error) {
-    console.error('Error fetching draft products:', error)
     return []
   }
 

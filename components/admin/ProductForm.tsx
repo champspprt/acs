@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { type Product, type Category, type Brand } from '@/types'
 import { toast } from 'sonner'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import Link from 'next/link'
 import { Check, ChevronDown, ImageIcon } from 'lucide-react'
 import ImageUploader from './ImageUploader'
@@ -198,6 +198,10 @@ export default function ProductForm({
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (initialData?.slug.startsWith('catalog-')) {
+    return <p>Open this product in the separate ACS Admin project to manage private catalog images.</p>
   }
 
   return (

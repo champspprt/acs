@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { X, Trash2, ArrowRight, ShoppingBag } from 'lucide-react'
 import { useBagStore } from '@/store/useBagStore'
 import { useUIStore } from '@/store/useUIStore'

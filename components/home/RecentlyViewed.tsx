@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { useRecentlyViewedStore } from '@/store/useRecentlyViewedStore'
 import AnimateOnScroll from './AnimateOnScroll'

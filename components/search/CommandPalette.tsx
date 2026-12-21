@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { Search, X, Loader2, ArrowRight } from 'lucide-react'
 import { useUIStore } from '@/store/useUIStore'
 import { type Product } from '@/types'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { motion, AnimatePresence } from 'framer-motion'
 import { type ProductImage } from '@/types'
 import { X, ZoomIn } from 'lucide-react'

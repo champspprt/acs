@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { type CategoryWithCount } from '@/lib/data/categories'
 import { StaggerContainer, StaggerItem } from './AnimateOnScroll'
 import AnimateOnScroll from './AnimateOnScroll'

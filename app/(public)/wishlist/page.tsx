@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { Trash2, ShoppingBag, ArrowLeft, Heart } from 'lucide-react'
 import { useWishlistStore } from '@/store/useWishlistStore'
 import { useBagStore } from '@/store/useBagStore'

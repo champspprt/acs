@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Upload, X, ArrowUp, ArrowDown, Camera, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import { optimizeImage } from '@/lib/image-optimizer'
 
 interface UploadedImage {
