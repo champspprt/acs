@@ -1,19 +1,18 @@
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import Link from 'next/link'
 import { ArrowUpRight, MessageCircle, Recycle, Sparkle, Truck } from 'lucide-react'
 import HeroSlider from '@/components/home/HeroSlider'
-import DroppingSoon from '@/components/home/DroppingSoon'
 import SizeFilteredSections from '@/components/home/SizeFilteredSections'
 import RecentlyViewed from '@/components/home/RecentlyViewed'
-import { getNewArrivals, getFeaturedProducts, getDraftProducts } from '@/lib/data/products'
+import { getNewArrivals, getFeaturedProducts } from '@/lib/data/products'
 import { getCategoriesWithProductCount } from '@/lib/data/categories'
 import { getHeroSlides } from '@/lib/data/hero-slides'
 
 export const revalidate = 0
 
 export default async function Home() {
-  const [slides, categories, arrivals, featured, soon] = await Promise.all([
-    getHeroSlides(),getCategoriesWithProductCount(),getNewArrivals(8),getFeaturedProducts(8),getDraftProducts(4)
+  const [slides, categories, arrivals, featured] = await Promise.all([
+    getHeroSlides(),getCategoriesWithProductCount(),getNewArrivals(8),getFeaturedProducts(8)
   ])
   const hero = arrivals.find(p => p.images?.length)
   return <>
@@ -39,7 +38,6 @@ export default async function Home() {
         {!categories.length && <Link href="/shop" className="text-sm underline">Browse all pieces</Link>}
       </section>
       <SizeFilteredSections newArrivals={arrivals} featuredProducts={featured}/>
-      <DroppingSoon products={soon}/>
       <section className="mt-12 grid sm:grid-cols-2 bg-secondary rounded-2xl overflow-hidden">
         <div className="relative min-h-60"><Image src="/hero_bg.png" fill sizes="(max-width:640px) 100vw, 50vw" className="object-cover object-[center_34%]" alt="ACS archive"/></div>
         <div className="p-7 md:p-14 space-y-4">

@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     const r2Keys: string[] = []
     productsToArchive.forEach((p: any) => {
       p.images?.forEach((img: any) => {
-        if (img.r2_key) {
+        if (img.r2_key && !img.r2_key.startsWith('blob:')) {
           r2Keys.push(img.r2_key)
         }
       })
@@ -64,6 +64,7 @@ export async function GET(request: Request) {
         .from('product_images')
         .delete()
         .in('product_id', productIds)
+        .not('r2_key', 'like', 'blob:%')
 
       if (imgCleanError) throw imgCleanError
     }

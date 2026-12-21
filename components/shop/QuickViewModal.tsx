@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
+import Image from '@/components/CatalogImage'
 import Link from 'next/link'
 import { X, Heart, ArrowRight, ShieldCheck, MessageCircle } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
