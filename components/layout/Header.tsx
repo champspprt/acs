@@ -61,7 +61,7 @@ export default function Header() {
               return (
                 <Link
                   key={link.name}
-                  href={link.href} onClick={()=>setMobileMenuOpen(false)}
+                  href={link.href} prefetch onClick={()=>setMobileMenuOpen(false)}
                   className={`text-sm font-medium tracking-wide transition-colors relative py-1 hover:text-foreground/80 ${
                     isActive ? 'text-foreground' : 'text-foreground/60'
                   }`}
@@ -102,6 +102,7 @@ export default function Header() {
             {/* Wishlist Link */}
             <Link
               href="/wishlist"
+              prefetch
               className="inline-flex p-2 relative"
               aria-label="Wishlist"
             >
@@ -145,7 +146,7 @@ export default function Header() {
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
-                  href={link.href} onClick={()=>setMobileMenuOpen(false)}
+                  href={link.href} prefetch onClick={()=>setMobileMenuOpen(false)}
                   className="text-base font-semibold tracking-wide text-foreground/80 hover:text-foreground py-2 border-b border-border/45"
                 >
                   {link.name}

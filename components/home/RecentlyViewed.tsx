@@ -74,9 +74,10 @@ export default function RecentlyViewed() {
               <Link
                 key={item.product_id}
                 href={`/shop/${item.slug}`}
+                prefetch
                 className="group flex-shrink-0 w-[180px] sm:w-[200px] snap-start space-y-2"
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-secondary rounded-sm border border-border/10">
+                <div className="relative aspect-[3/4] w-full overflow-hidden shimmer-bg rounded-lg border border-border/10">
                   <Image
                     src={item.image_url}
                     alt={item.title}
