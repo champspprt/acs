@@ -3,11 +3,10 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from '@/components/CatalogImage'
-import { Heart, Eye } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import { type Product } from '@/types'
 import { useWishlistStore } from '@/store/useWishlistStore'
 import { toast } from 'sonner'
-import QuickViewModal from './QuickViewModal'
 
 interface ProductCardProps {
   product: Product
@@ -25,7 +24,6 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [mounted, setMounted] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const [quickViewOpen, setQuickViewOpen] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -53,12 +51,6 @@ export default function ProductCard({ product }: ProductCardProps) {
     })
 
     toast.success(isWishlisted ? 'Removed from wishlist' : 'Added to wishlist')
-  }
-
-  const handleQuickView = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setQuickViewOpen(true)
   }
 
   const isSold = product.status === 'sold'
@@ -120,14 +112,6 @@ export default function ProductCard({ product }: ProductCardProps) {
       </Link>
       <button
         type="button"
-        className="absolute left-2 top-2 rounded-full bg-background/90 backdrop-blur-sm p-2 shadow-sm transition-transform duration-150 hover:scale-105 active:scale-90"
-        onClick={handleQuickView}
-        aria-label="Quick view"
-      >
-        <Eye size={17} />
-      </button>
-      <button
-        type="button"
         className="absolute right-2 top-2 rounded-full bg-background/90 backdrop-blur-sm p-2 shadow-sm transition-transform duration-150 hover:scale-105 active:scale-90"
         onClick={handleWishlistToggle}
         aria-pressed={isWishlisted}
@@ -135,7 +119,6 @@ export default function ProductCard({ product }: ProductCardProps) {
       >
         <Heart size={17} className={isWishlisted ? 'fill-current' : ''} />
       </button>
-      <QuickViewModal product={product} isOpen={quickViewOpen} onClose={() => setQuickViewOpen(false)} />
     </article>
   )
 }
