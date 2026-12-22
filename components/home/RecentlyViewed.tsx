@@ -16,7 +16,7 @@ export default function RecentlyViewed() {
     setMounted(true)
   }, [])
 
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
 
   // Don't render on server or if no items
   if (!mounted || items.length === 0) return null

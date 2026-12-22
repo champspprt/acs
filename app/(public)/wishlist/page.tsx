@@ -29,7 +29,7 @@ export default function WishlistPage() {
     )
   }
 
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
 
   const handleMoveToBag = (item: typeof wishlistItems[0]) => {
     // Check if already in bag

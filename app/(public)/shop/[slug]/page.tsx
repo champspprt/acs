@@ -4,6 +4,7 @@ import { ArrowLeft, Heart, ShieldCheck } from 'lucide-react'
 import { getProductBySlug, getSimilarProducts } from '@/lib/data/products'
 import ImageGallery from '@/components/product/ImageGallery'
 import AddToBagButton from '@/components/product/AddToBagButton'
+import MobileAddToBagBar from '@/components/product/MobileAddToBagBar'
 import WaitlistForm from '@/components/product/WaitlistForm'
 import ViewTracker from '@/components/product/ViewTracker'
 import RecentlyViewedTracker from '@/components/product/RecentlyViewedTracker'
@@ -59,7 +60,7 @@ export default async function ProductPage({ params }: PageProps) {
     4
   )
 
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
   
   // JSON-LD structured data for search crawlers
   const jsonLd = {
@@ -71,7 +72,7 @@ export default async function ProductPage({ params }: PageProps) {
     offers: {
       '@type': 'Offer',
       price: product.price,
-      priceCurrency: process.env.NEXT_PUBLIC_CURRENCY_CODE || 'NGN',
+      priceCurrency: process.env.NEXT_PUBLIC_CURRENCY_CODE || 'INR',
       availability:
         product.status === 'sold'
           ? 'https://schema.org/OutOfStock'
@@ -86,7 +87,7 @@ export default async function ProductPage({ params }: PageProps) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 w-full space-y-12">
+    <div className="mx-auto max-w-7xl px-4 py-8 pb-28 md:pb-10 sm:px-6 lg:px-8 w-full space-y-12">
       {/* View tracking trigger */}
       <ViewTracker productId={product.id} />
       <RecentlyViewedTracker
@@ -224,6 +225,9 @@ export default async function ProductPage({ params }: PageProps) {
           </div>
         </section>
       )}
+
+      {/* Sticky mobile quick-buy bar */}
+      <MobileAddToBagBar product={product} currencySymbol={currencySymbol} />
     </div>
   )
 }

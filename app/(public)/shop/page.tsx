@@ -1,8 +1,10 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { getProducts, type ProductFilters } from '@/lib/data/products'
 import { getCategories } from '@/lib/data/categories'
 import { getBrands } from '@/lib/data/brands'
 import FilterPanel from '@/components/shop/FilterPanel'
+import MobileFilterDrawer from '@/components/shop/MobileFilterDrawer'
 import SortDropdown from '@/components/shop/SortDropdown'
 import ProductCard from '@/components/shop/ProductCard'
 
@@ -77,20 +79,12 @@ export default async function ShopPage({ searchParams }: PageProps) {
           </Suspense>
         </div>
 
-        {/* Mobile Filter Summary / Toggle */}
-        <div className="block md:hidden border-b border-border/10 pb-4">
-          <details className="group">
-            <summary className="list-none text-xs font-bold uppercase tracking-wider flex items-center justify-between cursor-pointer py-2">
-              <span>Filters</span>
-              <span className="text-foreground/45 group-open:rotate-180 transition-transform">▼</span>
-            </summary>
-            <div className="pt-4 animate-fade-in">
-              <Suspense fallback={<div className="h-48 bg-secondary/30 animate-pulse rounded-sm" />}>
-                <FilterPanel categories={categories} brands={brands} />
-              </Suspense>
-            </div>
-          </details>
-        </div>
+        {/* Mobile Filter Drawer */}
+        <MobileFilterDrawer resultCount={products.length}>
+          <Suspense fallback={<div className="h-48 shimmer-bg rounded-lg" />}>
+            <FilterPanel categories={categories} brands={brands} />
+          </Suspense>
+        </MobileFilterDrawer>
 
         {/* Product Grid */}
         <div className="flex-grow min-w-0">
@@ -124,9 +118,10 @@ export default async function ShopPage({ searchParams }: PageProps) {
                     const href = `/shop${params.toString() ? `?${params.toString()}` : ''}`
 
                     return (
-                      <a
+                      <Link
                         key={page}
                         href={href}
+                        prefetch
                         className={`min-w-[36px] h-9 flex items-center justify-center text-[10px] font-bold uppercase tracking-wider border rounded-sm transition-all ${
                           page === currentPage
                             ? 'bg-foreground text-background border-foreground'
@@ -134,7 +129,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                         }`}
                       >
                         {page}
-                      </a>
+                      </Link>
                     )
                   })}
                 </div>

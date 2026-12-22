@@ -47,7 +47,7 @@ export default function AddToBagButton({ product }: AddToBagButtonProps) {
       
       const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+1234567890'
       const cleanNumber = whatsappNumber.replace(/[^+\d]/g, '')
-      const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+      const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
       
       const itemLink = `${window.location.origin}/shop/${product.slug}`
       const message = `Hello! I would like to buy this 1-of-1 archival piece:\n\n• *${product.title}*${product.brand?.name ? ` (${product.brand.name})` : ''} - Size ${product.size || 'OS'}: ${currencySymbol}${product.price.toLocaleString()}\n\n*Link:* ${itemLink}\n\nPlease let me know the payment details!`

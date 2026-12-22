@@ -17,17 +17,11 @@ export default function Header() {
   const { setSearchOpen, setBagOpen } = useUIStore()
   const bagCount = useBagStore(s=>s.items.length)
   
-  const [scrolled, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     setMounted(true)
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10)
-    }
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   // Close mobile menu on page change
@@ -53,7 +47,7 @@ export default function Header() {
           <div className="flex shrink-0 md:mr-12">
             <Link href="/" className="hover:opacity-80 transition-opacity flex items-center">
               <img
-                src="/logo.png"
+                src="/logo.webp"
                 alt="ACS Logo"
                 className="h-8 w-[78px] md:w-[95px] object-cover invert dark:invert-0 transition-all duration-300 ease-in-out"
               />

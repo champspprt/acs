@@ -11,7 +11,7 @@ export default function HeroBanner() {
       {/* Background Image */}
       <div className="absolute inset-0 z-0">
         <Image
-          src="/hero_bg.png"
+          src="/hero_bg.webp"
           alt="Curated Vintage Fashion Editorial"
           fill
           priority

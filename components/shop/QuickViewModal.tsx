@@ -21,7 +21,7 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [isReserving, setIsReserving] = useState(false)
 
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
 
   // Reset image index when product changes
   useEffect(() => {

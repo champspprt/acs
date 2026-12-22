@@ -6,26 +6,22 @@ export async function createClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
   if (!url || !key) {
+    const emptyResult = Promise.resolve({ data: [], error: null })
+    const chain: Record<string, unknown> = {
+      then: emptyResult.then.bind(emptyResult),
+      catch: emptyResult.catch.bind(emptyResult),
+      finally: emptyResult.finally.bind(emptyResult),
+    }
+    for (const method of ['select', 'eq', 'neq', 'in', 'ilike', 'gte', 'lte', 'order', 'limit', 'textSearch']) {
+      chain[method] = () => chain
+    }
+    chain.maybeSingle = () => Promise.resolve({ data: null, error: null })
+    chain.single = () => Promise.resolve({ data: null, error: null })
     return {
       auth: {
         getUser: async () => ({ data: { user: null }, error: null }),
       },
-      from: () => ({
-        select: () => ({
-          order: () => Promise.resolve({ data: [], error: null }),
-          eq: () => ({
-            maybeSingle: () => Promise.resolve({ data: null, error: null }),
-            neq: () => ({
-              limit: () => Promise.resolve({ data: [], error: null })
-            })
-          }),
-          in: () => ({
-            textSearch: () => ({
-              limit: () => Promise.resolve({ data: [], error: null })
-            })
-          })
-        })
-      }),
+      from: () => chain,
       storage: {
         from: () => ({
           remove: async () => ({ data: null, error: null })
@@ -102,12 +98,19 @@ export function createPublicServerClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
   if (!url || !key) {
+    const emptyResult = Promise.resolve({ data: [], error: null })
+    const chain: Record<string, unknown> = {
+      then: emptyResult.then.bind(emptyResult),
+      catch: emptyResult.catch.bind(emptyResult),
+      finally: emptyResult.finally.bind(emptyResult),
+    }
+    for (const method of ['select', 'eq', 'neq', 'in', 'ilike', 'gte', 'lte', 'order', 'limit', 'textSearch']) {
+      chain[method] = () => chain
+    }
+    chain.maybeSingle = () => Promise.resolve({ data: null, error: null })
+    chain.single = () => Promise.resolve({ data: null, error: null })
     return {
-      from: () => ({
-        select: () => ({
-          in: () => Promise.resolve({ data: [], error: null })
-        })
-      })
+      from: () => chain,
     } as any
   }
 

@@ -67,7 +67,7 @@ export default function BagDrawer() {
 
   if (!mounted) return null
 
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+1234567890'
 
   const totalPrice = items.reduce((sum, item) => sum + item.price, 0)

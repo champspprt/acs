@@ -1,46 +1,9 @@
-import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// Admin lives in the standalone champspprt/Champ_admin project.
+// Customer storefront pages do not require Supabase Auth session refreshes on every request.
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
+  return NextResponse.next({
     request,
   })
-
-  // 1. Check if mock mode is triggered
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const forceMock = process.env.NEXT_PUBLIC_MOCK_MODE === 'true'
-  const isMock = forceMock || !supabaseUrl || supabaseUrl.includes('your-supabase')
-
-  if (isMock) {
-    return supabaseResponse
-  }
-
-  // 2. Normal Supabase Session handling
-  const clientUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const clientKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-
-  const supabase = createServerClient(
-    clientUrl,
-    clientKey!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          supabaseResponse = NextResponse.next({
-            request,
-          })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
-
-  await supabase.auth.getUser()
-
-  return supabaseResponse
 }

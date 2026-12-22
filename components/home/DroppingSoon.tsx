@@ -57,7 +57,7 @@ function DroppingSoonCard({ product }: { product: Product }) {
   const [isRevealed, setIsRevealed] = useState(false)
 
   const primaryImage = product.images?.find((img) => img.is_primary) || product.images?.[0]
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
 
   const handleNotifyMe = async (e: React.FormEvent) => {
     e.preventDefault()

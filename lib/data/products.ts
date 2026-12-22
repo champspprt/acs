@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { type Product, type ProductStatus } from '@/types'
 
@@ -99,7 +100,7 @@ export async function getProducts(filters?: ProductFilters): Promise<Product[]> 
   return data as Product[] || []
 }
 
-export async function getProductBySlug(slug: string): Promise<Product | null> {
+export const getProductBySlug = cache(async function getProductBySlug(slug: string): Promise<Product | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
@@ -119,7 +120,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   }
 
   return data as Product
-}
+})
 
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
   const supabase = await createClient()

@@ -73,7 +73,7 @@ export default function CommandPalette() {
     router.push(`/shop/${slug}`)
   }
 
-  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
 
   return (
     <AnimatePresence>
