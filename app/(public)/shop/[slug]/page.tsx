@@ -22,22 +22,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await getProductBySlug(resolvedParams.slug)
   if (!product) return {}
 
-  const title = `${product.title.toUpperCase()} | Curated Thrift`
-  const description = product.description || `Buy the unique 1-of-1 ${product.title}. Premium curated second-hand fashion.`
+  const description =
+    product.description ||
+    `Buy the unique 1-of-1 ${product.title}${product.size ? ` (Size ${product.size})` : ''}. Curated, verified, and ready for fast WhatsApp checkout.`
   const primaryImage = product.images?.find((img) => img.is_primary)?.url || product.images?.[0]?.url || ''
+  const canonicalPath = `/shop/${product.slug}`
 
   return {
-    title,
+    title: product.title,
     description,
+    alternates: {
+      canonical: canonicalPath,
+    },
     openGraph: {
-      title,
+      title: product.title,
       description,
       type: 'website',
-      images: primaryImage ? [{ url: primaryImage }] : [],
+      url: canonicalPath,
+      images: primaryImage ? [{ url: primaryImage, alt: product.title }] : [],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
+      title: product.title,
       description,
       images: primaryImage ? [primaryImage] : [],
     },
@@ -62,29 +68,56 @@ export default async function ProductPage({ params }: PageProps) {
 
   const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
   
-  // JSON-LD structured data for search crawlers
+  const baseUrl = (process.env.NEXT_PUBLIC_STORE_URL || '').replace(/\/$/, '')
+  const productUrl = baseUrl ? `${baseUrl}/shop/${product.slug}` : undefined
+  const availability =
+    product.status === 'sold'
+      ? 'https://schema.org/OutOfStock'
+      : product.status === 'reserved'
+        ? 'https://schema.org/LimitedAvailability'
+        : 'https://schema.org/InStock'
+  const itemCondition =
+    product.condition === 'new'
+      ? 'https://schema.org/NewCondition'
+      : 'https://schema.org/UsedCondition'
+
+  // JSON-LD Product structured data for Google Rich Results
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
     description: product.description || '',
     image: product.images?.map((img) => img.url) || [],
+    ...(productUrl ? { url: productUrl } : {}),
+    itemCondition,
     offers: {
       '@type': 'Offer',
       price: product.price,
       priceCurrency: process.env.NEXT_PUBLIC_CURRENCY_CODE || 'INR',
-      availability:
-        product.status === 'sold'
-          ? 'https://schema.org/OutOfStock'
-          : 'https://schema.org/InStock',
+      availability,
+      itemCondition,
+      ...(productUrl ? { url: productUrl } : {}),
     },
     brand: {
       '@type': 'Brand',
-      name: product.brand?.name || 'Generic',
+      name: product.brand?.name || 'ACS',
     },
     size: product.size || 'OS',
     color: product.color || '',
   }
+
+  // JSON-LD BreadcrumbList schema
+  const breadcrumbLd = baseUrl
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+          { '@type': 'ListItem', position: 2, name: 'Shop', item: `${baseUrl}/shop` },
+          { '@type': 'ListItem', position: 3, name: product.title, item: productUrl },
+        ],
+      }
+    : null
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 pb-28 md:pb-10 sm:px-6 lg:px-8 w-full space-y-12">
@@ -104,6 +137,12 @@ export default async function ProductPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      {breadcrumbLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        />
+      )}
 
       {/* Back button */}
       <div>

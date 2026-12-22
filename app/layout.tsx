@@ -11,6 +11,17 @@ const inter = Inter({
   display: 'swap',
 })
 
+const siteName = process.env.NEXT_PUBLIC_STORE_NAME || 'ACS'
+const rawSiteUrl = process.env.NEXT_PUBLIC_STORE_URL?.trim()
+let metadataBase: URL | undefined
+if (rawSiteUrl) {
+  try {
+    metadataBase = new URL(rawSiteUrl)
+  } catch {
+    metadataBase = undefined
+  }
+}
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -18,8 +29,49 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'ACS | 1-of-1 Curated Sustainable Fashion',
-  description: 'Shop premium curated second-hand pieces. Fast WhatsApp checkout, unique 1-of-1 inventory logic, sustainable fashion.',
+  ...(metadataBase ? { metadataBase } : {}),
+  title: {
+    default: `${siteName} | 1-of-1 Curated Sustainable Fashion`,
+    template: `%s | ${siteName}`,
+  },
+  description:
+    'Shop curated 1-of-1 vintage & streetwear drops. Verified quality, nationwide delivery, and fast WhatsApp checkout.',
+  keywords: [
+    'curated thrift',
+    '1-of-1 fashion',
+    'vintage streetwear',
+    'sustainable fashion',
+    'pre-loved clothing India',
+    siteName,
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    siteName,
+    title: `${siteName} | 1-of-1 Curated Sustainable Fashion`,
+    description:
+      'Handpicked pre-loved & archival pieces. Each drop is listed once — when it is gone, it is gone.',
+    images: [{ url: '/hero_bg.webp', width: 1400, height: 933, alt: `${siteName} archive` }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${siteName} | 1-of-1 Curated Sustainable Fashion`,
+    description:
+      'Handpicked pre-loved & archival pieces. Fast WhatsApp checkout, nationwide delivery.',
+    images: ['/hero_bg.webp'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
 }
 
 export default function RootLayout({
