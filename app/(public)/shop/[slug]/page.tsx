@@ -157,8 +157,21 @@ export default async function ProductPage({ params }: PageProps) {
       {/* Product Details Columns */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
         {/* Left Column: Image Gallery */}
-        <div className="md:col-span-7">
-          <ImageGallery images={[...(product.images || [])].sort((a,b)=>Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order)} />
+        <div className="md:col-span-7 relative">
+          <div className={product.status === 'sold' ? 'grayscale-[55%] opacity-75' : ''}>
+            <ImageGallery images={[...(product.images || [])].sort((a,b)=>Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order)} />
+          </div>
+          {product.status === 'sold' && (
+            <span className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/80 text-white backdrop-blur-sm px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] border border-white/15">
+              Sold out
+            </span>
+          )}
+          {product.status === 'reserved' && (
+            <span className="pointer-events-none absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 text-foreground backdrop-blur-sm px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] border border-border">
+              <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+              Reserved
+            </span>
+          )}
         </div>
 
         {/* Right Column: Information & Actions */}
@@ -173,8 +186,8 @@ export default async function ProductPage({ params }: PageProps) {
               </h1>
             </div>
             
-            <p className="text-xl font-black">
-              {currencySymbol}{product.price.toLocaleString()}
+            <p className={`text-xl font-black tabular-nums ${product.status === 'sold' ? 'text-foreground/45 line-through font-semibold' : ''}`}>
+              {currencySymbol}{product.price.toLocaleString('en-IN')}
             </p>
           </div>
 

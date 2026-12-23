@@ -78,12 +78,18 @@ export default function ProductCard({ product }: ProductCardProps) {
               alt={product.title}
               sizes="(max-width: 700px) 45vw, 25vw"
               onLoad={() => setLoaded(true)}
-              className={`object-cover transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.035] ${
-                loaded ? (hovered && hasSecondary ? 'opacity-0' : 'opacity-100') : 'opacity-0'
+              className={`object-cover transition-[opacity,transform] duration-300 ease-out ${
+                isSold
+                  ? 'grayscale-[65%] opacity-60'
+                  : isReserved
+                    ? 'opacity-85 group-hover:scale-[1.035]'
+                    : 'group-hover:scale-[1.035]'
+              } ${
+                loaded ? (!isSold && hovered && hasSecondary ? 'opacity-0' : isSold ? 'opacity-60' : 'opacity-100') : 'opacity-0'
               }`}
             />
           )}
-          {hasSecondary && hovered && secondaryImage && (
+          {!isSold && hasSecondary && hovered && secondaryImage && (
             <Image
               fill
               src={secondaryImage.url}
@@ -92,16 +98,26 @@ export default function ProductCard({ product }: ProductCardProps) {
               className="object-cover transition-opacity duration-300 ease-out opacity-100 scale-[1.035]"
             />
           )}
-          {(isNew || isSold || isReserved) && (
-            <span className="absolute bottom-2 left-2 bg-background/90 backdrop-blur-sm rounded-md px-2 py-1 uppercase text-[10px] font-bold">
-              {isSold ? 'Sold' : isReserved ? 'Reserved' : 'New'}
+          {isSold && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
+              <span className="rounded-full bg-black/80 text-white backdrop-blur-sm px-3.5 py-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] border border-white/15">
+                Sold out
+              </span>
+            </div>
+          )}
+          {!isSold && (isNew || isReserved) && (
+            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 bg-background/90 backdrop-blur-sm rounded-md px-2 py-1 uppercase text-[10px] font-bold">
+              {isReserved && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />}
+              {isReserved ? 'Reserved' : 'New'}
             </span>
           )}
         </div>
         {product.brand && <small className="text-foreground/65">{product.brand.name}</small>}
         <div className="flex flex-wrap justify-between gap-1 font-bold tracking-tight text-sm sm:text-base my-1">
-          <h3 className="break-words max-w-full group-hover:underline underline-offset-2">{product.title}</h3>
-          <span className="tabular-nums">
+          <h3 className={`break-words max-w-full group-hover:underline underline-offset-2 ${isSold ? 'text-foreground/70' : ''}`}>
+            {product.title}
+          </h3>
+          <span className={`tabular-nums ${isSold ? 'text-foreground/45 line-through font-medium' : ''}`}>
             {currencySymbol}
             {Number(product.price).toLocaleString('en-IN')}
           </span>

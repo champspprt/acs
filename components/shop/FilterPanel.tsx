@@ -16,7 +16,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
   const activeCategory = searchParams.get('category') || ''
   const activeBrand = searchParams.get('brand') || ''
   const activeCondition = searchParams.get('condition') || ''
-  const activeStatus = searchParams.get('status') || 'available'
+  const activeStatus = searchParams.get('status') || ''
   const activeSize = searchParams.get('size') || ''
 
   const sizes = [...new Set(['XS','S','M','L','XL','XXL','OS',activeSize].filter(Boolean))]
@@ -42,7 +42,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
     router.push('/shop', { scroll: false })
   }
 
-  const hasActiveFilters = activeCategory || activeBrand || activeCondition || activeSize || activeStatus !== 'available'
+  const hasActiveFilters = activeCategory || activeBrand || activeCondition || activeSize || activeStatus
 
   return (
     <div className="space-y-8 flex-shrink-0 w-full md:w-64">
@@ -64,6 +64,7 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
       <label className="block text-sm font-semibold">Availability
         <select value={activeStatus} onChange={e=>updateFilter('status',e.target.value)}
           className="w-full rounded-lg border border-border bg-background p-2 mt-2 font-normal">
+          <option value="">All</option>
           <option value="available">Available</option>
           <option value="reserved">Reserved</option>
           <option value="sold">Sold</option>

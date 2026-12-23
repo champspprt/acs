@@ -27,21 +27,36 @@ interface PageProps {
 export default async function ShopPage({ searchParams }: PageProps) {
   const resolvedParams = await searchParams
   
+  const statusFilter =
+    resolvedParams.status === 'available' ||
+    resolvedParams.status === 'reserved' ||
+    resolvedParams.status === 'sold'
+      ? resolvedParams.status
+      : undefined
+
   const filters: ProductFilters = {
     categorySlug: resolvedParams.category,
     brandSlug: resolvedParams.brand,
     condition: resolvedParams.condition,
     size: resolvedParams.size,
     sort: resolvedParams.sort,
-    status: resolvedParams.status === 'reserved' || resolvedParams.status === 'sold' ? resolvedParams.status : 'available',
+    status: statusFilter,
   }
 
   // Parallel data fetching
-  const [products, categories, brands] = await Promise.all([
+  const [rawProducts, categories, brands] = await Promise.all([
     getProducts(filters),
     getCategories(),
     getBrands(),
   ])
+
+  // Keep purchasable items first when viewing All: available -> reserved -> sold
+  const STATUS_RANK: Record<string, number> = { available: 0, reserved: 1, sold: 2 }
+  const products = statusFilter
+    ? rawProducts
+    : [...rawProducts].sort(
+        (a, b) => (STATUS_RANK[a.status] ?? 3) - (STATUS_RANK[b.status] ?? 3),
+      )
 
   // Pagination (#13)
   const currentPage = Math.max(1, parseInt(resolvedParams.page || '1', 10) || 1)
