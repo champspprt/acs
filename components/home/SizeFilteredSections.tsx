@@ -11,8 +11,11 @@ export default function SizeFilteredSections({ newArrivals, featuredProducts }: 
   const [size, setSize] = useState('')
   const sizes = [...new Set([...newArrivals, ...featuredProducts].map((p) => p.size?.toUpperCase() || '').filter(Boolean))]
   const fits = (p: Product) => !size || p.size?.toUpperCase() === size
-  const arrivals = newArrivals.filter(fits).slice(0, 4)
-  const picks = featuredProducts.filter((p) => fits(p) && !arrivals.some((a) => a.id === p.id)).slice(0, 4)
+  const rank: Record<string, number> = { available: 0, reserved: 1, sold: 2 }
+  const sortByStatus = (list: Product[]) =>
+    [...list].sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3))
+  const arrivals = sortByStatus(newArrivals.filter(fits)).slice(0, 4)
+  const picks = sortByStatus(featuredProducts.filter((p) => fits(p) && !arrivals.some((a) => a.id === p.id))).slice(0, 4)
   const grid = (list: Product[]) => (
     <div key={size || 'all'} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 md:gap-x-5 gap-y-8 stagger-grid">
       {list.map((p) => (

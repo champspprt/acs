@@ -132,7 +132,7 @@ export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
       brand:brands(*),
       images:product_images(*)
     `)
-    .eq('status', 'available')
+    .in('status', ['available', 'reserved', 'sold'])
     .order('view_count', { ascending: false })
     .limit(limit)
 
@@ -154,7 +154,7 @@ export async function getNewArrivals(limit = 8): Promise<Product[]> {
       brand:brands(*),
       images:product_images(*)
     `)
-    .eq('status', 'available')
+    .in('status', ['available', 'reserved', 'sold'])
     .order('created_at', { ascending: false })
     .limit(limit)
 

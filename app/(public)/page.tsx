@@ -41,9 +41,9 @@ export default async function Home() {
   const [slides, categories, heroArrivals] = await Promise.all([
     getHeroSlides(),
     getCategoriesWithProductCount(),
-    getNewArrivals(1),
+    getNewArrivals(6),
   ])
-  const hero = heroArrivals.find((p) => p.images?.length)
+  const hero = heroArrivals.find((p) => p.status === 'available' && p.images?.length)
 
   return (
     <>
