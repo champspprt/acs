@@ -32,6 +32,7 @@ export default function HeroSlider({ slides, featured }: { slides: HeroSlide[], 
         fill
         sizes="100vw"
         priority
+        fetchPriority="high"
         className="object-cover object-[center_42%] hero-content-enter"
       />
       <div key={active} className="store-width relative flex flex-col items-start py-8 hero-content-enter">

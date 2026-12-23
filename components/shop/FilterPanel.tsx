@@ -1,17 +1,19 @@
 'use client'
 
+import { useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { type Category, type Brand } from '@/types'
-import { SlidersHorizontal } from 'lucide-react'
+import { Loader2, SlidersHorizontal } from 'lucide-react'
 
 interface FilterPanelProps {
-  categories: Category[];
-  brands: Brand[];
+  categories: Category[]
+  brands: Brand[]
 }
 
 export default function FilterPanel({ categories, brands }: FilterPanelProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const [isPending, startTransition] = useTransition()
 
   const activeCategory = searchParams.get('category') || ''
   const activeBrand = searchParams.get('brand') || ''
@@ -19,12 +21,12 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
   const activeStatus = searchParams.get('status') || ''
   const activeSize = searchParams.get('size') || ''
 
-  const sizes = [...new Set(['XS','S','M','L','XL','XXL','OS',activeSize].filter(Boolean))]
+  const sizes = [...new Set(['XS', 'S', 'M', 'L', 'XL', 'XXL', 'OS', activeSize].filter(Boolean))]
   const conditions = [
     { label: 'New', value: 'new' },
     { label: 'Excellent', value: 'excellent' },
     { label: 'Good', value: 'good' },
-    { label: 'Fair', value: 'fair' }
+    { label: 'Fair', value: 'fair' },
   ]
 
   const updateFilter = (key: string, value: string) => {
@@ -35,111 +37,125 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
     } else {
       params.delete(key)
     }
-    router.push(`/shop?${params.toString()}`, { scroll: false })
+    startTransition(() => {
+      router.push(`/shop?${params.toString()}`, { scroll: false })
+    })
   }
 
   const clearAllFilters = () => {
-    router.push('/shop', { scroll: false })
+    startTransition(() => {
+      router.push('/shop', { scroll: false })
+    })
   }
 
-  const hasActiveFilters = activeCategory || activeBrand || activeCondition || activeSize || activeStatus
+  const hasActiveFilters = Boolean(
+    activeCategory || activeBrand || activeCondition || activeSize || activeStatus,
+  )
 
   return (
-    <div className="space-y-8 flex-shrink-0 w-full md:w-64">
+    <div className={`space-y-6 flex-shrink-0 w-full md:w-64 transition-opacity ${isPending ? 'opacity-60' : ''}`}>
       {/* Title */}
-      <div className="flex items-center justify-between pb-4 border-b border-border/25">
+      <div className="flex items-center justify-between pb-3 border-b border-border/40">
         <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4" /> Filters
+          <SlidersHorizontal className="h-4 w-4" />
+          <span>Filters</span>
+          {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
         </h3>
         {hasActiveFilters && (
           <button
+            type="button"
             onClick={clearAllFilters}
-            className="text-[10px] uppercase font-bold text-foreground/45 hover:text-foreground transition-colors"
+            className="min-h-[44px] px-3 text-[11px] uppercase font-bold text-foreground/65 hover:text-foreground transition-colors"
           >
-            Clear All
+            Clear all
           </button>
         )}
       </div>
 
-      <label className="block text-sm font-semibold">Availability
-        <select value={activeStatus} onChange={e=>updateFilter('status',e.target.value)}
-          className="w-full rounded-lg border border-border bg-background p-2 mt-2 font-normal">
+      {/* Availability */}
+      <div>
+        <label htmlFor="filter-availability" className="block text-sm font-semibold">
+          Availability
+        </label>
+        <select
+          id="filter-availability"
+          aria-label="Filter by availability"
+          value={activeStatus}
+          onChange={(e) => updateFilter('status', e.target.value)}
+          className="w-full min-h-[44px] rounded-xl border border-border bg-background px-3 mt-2 text-sm font-normal"
+        >
           <option value="">All</option>
           <option value="available">Available</option>
           <option value="reserved">Reserved</option>
           <option value="sold">Sold</option>
         </select>
-      </label>
+      </div>
+
       {/* Categories */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-semibold">
-          Categories
-        </h4>
-        <div className="flex flex-col space-y-2">
+      <div className="space-y-1">
+        <h4 className="text-sm font-semibold mb-1.5">Categories</h4>
+        <button
+          type="button"
+          onClick={() => updateFilter('category', '')}
+          className={`w-full min-h-[44px] px-2 rounded-lg text-sm text-left flex items-center transition-colors ${
+            !activeCategory ? 'font-bold bg-secondary text-foreground' : 'text-foreground/70 hover:bg-secondary/50 hover:text-foreground'
+          }`}
+        >
+          All Categories
+        </button>
+        {categories.map((cat) => (
           <button
-            onClick={() => updateFilter('category', '')}
-            className={`text-sm text-left transition-colors ${
-              !activeCategory ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
+            type="button"
+            key={cat.id}
+            onClick={() => updateFilter('category', cat.slug)}
+            className={`w-full min-h-[44px] px-2 rounded-lg text-sm text-left flex items-center transition-colors ${
+              activeCategory === cat.slug ? 'font-bold bg-secondary text-foreground' : 'text-foreground/70 hover:bg-secondary/50 hover:text-foreground'
             }`}
           >
-            All Categories
+            {cat.name}
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => updateFilter('category', cat.slug)}
-              className={`text-sm text-left transition-colors ${
-                activeCategory === cat.slug ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
 
       {/* Brands */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-semibold">
-          Brands
-        </h4>
-        <div className="flex flex-col space-y-2">
+      <div className="space-y-1">
+        <h4 className="text-sm font-semibold mb-1.5">Brands</h4>
+        <button
+          type="button"
+          onClick={() => updateFilter('brand', '')}
+          className={`w-full min-h-[44px] px-2 rounded-lg text-sm text-left flex items-center transition-colors ${
+            !activeBrand ? 'font-bold bg-secondary text-foreground' : 'text-foreground/70 hover:bg-secondary/50 hover:text-foreground'
+          }`}
+        >
+          All Brands
+        </button>
+        {brands.map((br) => (
           <button
-            onClick={() => updateFilter('brand', '')}
-            className={`text-sm text-left transition-colors ${
-              !activeBrand ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
+            type="button"
+            key={br.id}
+            onClick={() => updateFilter('brand', br.slug)}
+            className={`w-full min-h-[44px] px-2 rounded-lg text-sm text-left flex items-center transition-colors ${
+              activeBrand === br.slug ? 'font-bold bg-secondary text-foreground' : 'text-foreground/70 hover:bg-secondary/50 hover:text-foreground'
             }`}
           >
-            All Brands
+            {br.name}
           </button>
-          {brands.map((br) => (
-            <button
-              key={br.id}
-              onClick={() => updateFilter('brand', br.slug)}
-              className={`text-sm text-left transition-colors ${
-                activeBrand === br.slug ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
-              }`}
-            >
-              {br.name}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
 
       {/* Sizes */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-semibold">
-          Size
-        </h4>
+      <div className="space-y-2.5">
+        <h4 className="text-sm font-semibold">Size</h4>
         <div className="grid grid-cols-4 gap-2">
           {sizes.map((sz) => (
             <button
+              type="button"
               key={sz}
               onClick={() => updateFilter('size', activeSize === sz ? '' : sz)}
-              className={`border text-[10px] font-bold uppercase py-2 transition-all rounded-lg flex items-center justify-center ${
+              className={`min-h-[44px] border text-xs font-semibold uppercase transition-all rounded-lg flex items-center justify-center ${
                 activeSize === sz
                   ? 'bg-foreground text-background border-foreground'
-                  : 'border-border/30 hover:border-foreground/40 text-foreground/70'
+                  : 'border-border hover:border-foreground/40 text-foreground/80'
               }`}
             >
               {sz}
@@ -149,31 +165,29 @@ export default function FilterPanel({ categories, brands }: FilterPanelProps) {
       </div>
 
       {/* Conditions */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-semibold">
-          Condition
-        </h4>
-        <div className="flex flex-col space-y-2">
+      <div className="space-y-1">
+        <h4 className="text-sm font-semibold mb-1.5">Condition</h4>
+        <button
+          type="button"
+          onClick={() => updateFilter('condition', '')}
+          className={`w-full min-h-[44px] px-2 rounded-lg text-sm text-left flex items-center transition-colors ${
+            !activeCondition ? 'font-bold bg-secondary text-foreground' : 'text-foreground/70 hover:bg-secondary/50 hover:text-foreground'
+          }`}
+        >
+          All Conditions
+        </button>
+        {conditions.map((cond) => (
           <button
-            onClick={() => updateFilter('condition', '')}
-            className={`text-sm text-left transition-colors ${
-              !activeCondition ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
+            type="button"
+            key={cond.value}
+            onClick={() => updateFilter('condition', cond.value)}
+            className={`w-full min-h-[44px] px-2 rounded-lg text-sm text-left flex items-center transition-colors ${
+              activeCondition === cond.value ? 'font-bold bg-secondary text-foreground' : 'text-foreground/70 hover:bg-secondary/50 hover:text-foreground'
             }`}
           >
-            All Conditions
+            {cond.label}
           </button>
-          {conditions.map((cond) => (
-            <button
-              key={cond.value}
-              onClick={() => updateFilter('condition', cond.value)}
-              className={`text-sm text-left transition-colors ${
-                activeCondition === cond.value ? 'font-bold text-foreground' : 'text-foreground/60 hover:text-foreground'
-              }`}
-            >
-              {cond.label}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
     </div>
   )

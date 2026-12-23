@@ -38,6 +38,10 @@ export default function ProductCard({ product }: ProductCardProps) {
     product.images?.[1]
   const hasSecondary = Boolean(secondaryImage && primaryImage && secondaryImage.url !== primaryImage.url)
 
+  const canHover = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
   const handleWishlistToggle = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -58,16 +62,18 @@ export default function ProductCard({ product }: ProductCardProps) {
   const isNew = isNewProduct(product.created_at)
 
   return (
-    <article className="group relative min-w-0">
+    <article className="group relative min-w-0 flex flex-col h-full">
       <Link
         href={`/shop/${product.slug}`}
         prefetch
-        className="block"
-        onMouseEnter={() => setHovered(true)}
+        className="flex flex-col h-full"
+        onMouseEnter={() => {
+          if (canHover() && !isSold) setHovered(true)
+        }}
         onMouseLeave={() => setHovered(false)}
       >
         <div
-          className={`relative aspect-[4/4.85] rounded-xl overflow-hidden mb-3 ${
+          className={`relative aspect-[4/4.85] rounded-xl overflow-hidden mb-3 shrink-0 ${
             loaded ? 'bg-secondary' : 'shimmer-bg'
           }`}
         >
@@ -76,16 +82,16 @@ export default function ProductCard({ product }: ProductCardProps) {
               fill
               src={primaryImage.url}
               alt={product.title}
-              sizes="(max-width: 700px) 45vw, 25vw"
+              sizes="(max-width: 700px) 46vw, 25vw"
               onLoad={() => setLoaded(true)}
               className={`object-cover transition-[opacity,transform] duration-300 ease-out ${
                 isSold
                   ? 'grayscale-[65%] opacity-60'
-                  : isReserved
-                    ? 'opacity-85 group-hover:scale-[1.035]'
-                    : 'group-hover:scale-[1.035]'
-              } ${
-                loaded ? (!isSold && hovered && hasSecondary ? 'opacity-0' : isSold ? 'opacity-60' : 'opacity-100') : 'opacity-0'
+                  : hovered && hasSecondary
+                    ? 'opacity-0'
+                    : isReserved
+                      ? 'opacity-85 group-hover:scale-[1.03]'
+                      : 'opacity-100 group-hover:scale-[1.03]'
               }`}
             />
           )}
@@ -94,8 +100,8 @@ export default function ProductCard({ product }: ProductCardProps) {
               fill
               src={secondaryImage.url}
               alt=""
-              sizes="(max-width: 700px) 45vw, 25vw"
-              className="object-cover transition-opacity duration-300 ease-out opacity-100 scale-[1.035]"
+              sizes="(max-width: 700px) 46vw, 25vw"
+              className="object-cover transition-opacity duration-300 ease-out opacity-100 scale-[1.03]"
             />
           )}
           {isSold && (
@@ -106,34 +112,52 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
           {!isSold && (isNew || isReserved) && (
-            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 bg-background/90 backdrop-blur-sm rounded-md px-2 py-1 uppercase text-[10px] font-bold">
+            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 bg-background/95 rounded-md px-2 py-1 uppercase text-[10px] font-bold">
               {isReserved && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />}
               {isReserved ? 'Reserved' : 'New'}
             </span>
           )}
         </div>
-        {product.brand && <small className="text-foreground/65">{product.brand.name}</small>}
-        <div className="flex flex-wrap justify-between gap-1 font-bold tracking-tight text-sm sm:text-base my-1">
-          <h3 className={`break-words max-w-full group-hover:underline underline-offset-2 ${isSold ? 'text-foreground/70' : ''}`}>
+
+        {/* Consistent stacked layout so 2-column rows stay perfectly aligned */}
+        <div className="flex flex-col flex-1 min-w-0">
+          <span className="text-[11px] font-medium text-foreground/60 uppercase tracking-wider truncate min-h-[16px]">
+            {product.brand?.name || '\u00A0'}
+          </span>
+          <h3
+            className={`font-semibold tracking-tight text-[13.5px] sm:text-[15px] leading-snug line-clamp-2 min-h-[2.6em] mt-0.5 group-hover:underline underline-offset-2 ${
+              isSold ? 'text-foreground/70' : ''
+            }`}
+          >
             {product.title}
           </h3>
-          <span className={`tabular-nums ${isSold ? 'text-foreground/45 line-through font-medium' : ''}`}>
-            {currencySymbol}
-            {Number(product.price).toLocaleString('en-IN')}
-          </span>
+          <div className="mt-auto pt-1.5 flex items-baseline justify-between gap-2">
+            <span
+              className={`font-bold tabular-nums text-[14px] sm:text-[15px] ${
+                isSold ? 'text-foreground/45 line-through font-medium' : ''
+              }`}
+            >
+              {currencySymbol}
+              {Number(product.price).toLocaleString('en-IN')}
+            </span>
+            <small className="text-[11.5px] text-foreground/65 capitalize truncate">
+              {product.size?.toUpperCase() || 'OS'} · {product.condition}
+            </small>
+          </div>
         </div>
-        <small className="text-foreground/65 capitalize">
-          Size {product.size?.toUpperCase() || 'OS'} · {product.condition}
-        </small>
       </Link>
+
+      {/* >= 44x44px touch target */}
       <button
         type="button"
-        className="absolute right-2 top-2 rounded-full bg-background/90 backdrop-blur-sm p-2 shadow-sm transition-transform duration-150 hover:scale-105 active:scale-90"
+        className="absolute right-1.5 top-1.5 w-11 h-11 rounded-full grid place-items-center transition-transform duration-150 active:scale-90"
         onClick={handleWishlistToggle}
         aria-pressed={isWishlisted}
-        aria-label="Wishlist toggle"
+        aria-label={isWishlisted ? `Remove ${product.title} from wishlist` : `Add ${product.title} to wishlist`}
       >
-        <Heart size={17} className={isWishlisted ? 'fill-current' : ''} />
+        <span className="w-9 h-9 rounded-full bg-background/95 shadow-sm grid place-items-center">
+          <Heart size={16} className={isWishlisted ? 'fill-current' : ''} />
+        </span>
       </button>
     </article>
   )

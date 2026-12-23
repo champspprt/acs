@@ -53,7 +53,8 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
               alt={isActive ? 'Product details' : ''}
               fill
               priority={idx === 0}
-              loading={idx === 0 ? 'eager' : 'eager'}
+              fetchPriority={idx === 0 ? 'high' : undefined}
+              loading="eager"
               sizes="(max-width: 768px) 100vw, 58vw"
               onLoad={() => setLoadedMap((prev) => (prev[img.id] ? prev : { ...prev, [img.id]: true }))}
               className={`object-cover transition-opacity duration-250 ease-out ${
@@ -69,7 +70,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
               type="button"
               onClick={() => goStep(-1)}
               aria-label="Previous image"
-              className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-background/80 hover:bg-background text-foreground shadow-sm border border-border/10 transition-all active:scale-90 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
+              className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-background/85 hover:bg-background text-foreground shadow-sm border border-border/10 transition-all active:scale-90 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -77,7 +78,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
               type="button"
               onClick={() => goStep(1)}
               aria-label="Next image"
-              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-background/80 hover:bg-background text-foreground shadow-sm border border-border/10 transition-all active:scale-90 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-background/85 hover:bg-background text-foreground shadow-sm border border-border/10 transition-all active:scale-90 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -88,7 +89,7 @@ export default function ImageGallery({ images }: ImageGalleryProps) {
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          className="absolute bottom-4 right-4 z-10 p-2.5 rounded-full bg-background/85 hover:bg-background text-foreground/80 hover:text-foreground transition-all active:scale-90 shadow-sm border border-border/10"
+          className="absolute bottom-4 right-4 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-background/85 hover:bg-background text-foreground/80 hover:text-foreground transition-all active:scale-90 shadow-sm border border-border/10"
           aria-label="Zoom image"
         >
           <ZoomIn className="h-4 w-4" />

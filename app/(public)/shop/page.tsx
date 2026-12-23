@@ -67,48 +67,57 @@ export default async function ShopPage({ searchParams }: PageProps) {
   )
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 w-full space-y-8">
-      {/* Page Title & Sort Row */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/25 pb-6">
-        <div>
-          <h1 className="shop-title">
-            Shop all
-          </h1>
-          <p className="text-[10px] text-foreground/45 uppercase tracking-widest font-bold">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10 sm:px-6 lg:px-8 w-full space-y-6 sm:space-y-8">
+      {/* Page Title & Desktop Sort Row */}
+      <div className="flex items-end justify-between gap-4 border-b border-border/40 pb-5">
+        <div className="space-y-1.5">
+          <h1 className="shop-title">Shop all</h1>
+          <p className="text-[11px] text-foreground/60 uppercase tracking-widest font-semibold">
             Curated pieces ({products.length})
           </p>
         </div>
-        <div className="flex items-center justify-end">
-          <Suspense fallback={<div className="h-6 w-32 bg-secondary/40 animate-pulse rounded-sm" />}>
+        <div className="hidden md:flex items-center justify-end">
+          <Suspense fallback={<div className="h-11 w-40 bg-secondary/40 animate-pulse rounded-xl" />}>
             <SortDropdown />
           </Suspense>
         </div>
       </div>
 
+      {/* Mobile Unified Toolbar: Filters + Sort side-by-side */}
+      <div className="flex md:hidden items-center gap-2.5">
+        <MobileFilterDrawer resultCount={products.length}>
+          <Suspense fallback={<div className="h-48 shimmer-bg rounded-lg" />}>
+            <FilterPanel categories={categories} brands={brands} />
+          </Suspense>
+        </MobileFilterDrawer>
+        <Suspense fallback={<div className="h-11 w-36 shimmer-bg rounded-xl shrink-0" />}>
+          <SortDropdown />
+        </Suspense>
+      </div>
+
       {/* Main Content Layout */}
       <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Filters */}
+        {/* Desktop Sidebar Filters */}
         <div className="hidden md:block">
           <Suspense fallback={<div className="w-64 space-y-4">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 bg-secondary/30 animate-pulse rounded-sm" />)}</div>}>
             <FilterPanel categories={categories} brands={brands} />
           </Suspense>
         </div>
 
-        {/* Mobile Filter Drawer */}
-        <MobileFilterDrawer resultCount={products.length}>
-          <Suspense fallback={<div className="h-48 shimmer-bg rounded-lg" />}>
-            <FilterPanel categories={categories} brands={brands} />
-          </Suspense>
-        </MobileFilterDrawer>
-
         {/* Product Grid */}
         <div className="flex-grow min-w-0">
           {paginatedProducts.length === 0 ? (
-            <div className="flex h-[400px] flex-col items-center justify-center text-center space-y-4">
-              <span className="text-lg font-semibold uppercase tracking-wide">No items found</span>
-              <p className="text-xs text-foreground/45 max-w-xs">
-                We couldn&apos;t find any active thrift pieces matching your selected criteria. Try resetting your filters.
+            <div className="flex min-h-[340px] flex-col items-center justify-center text-center space-y-4 rounded-2xl border border-border bg-secondary/20 px-6 py-12">
+              <span className="text-lg font-bold uppercase tracking-wide">No items found</span>
+              <p className="text-sm text-foreground/65 max-w-xs">
+                No pieces match your selected filters right now.
               </p>
+              <Link
+                href="/shop"
+                className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-xl bg-foreground text-background text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+              >
+                Reset filters
+              </Link>
             </div>
           ) : (
             <>
@@ -137,7 +146,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                         key={page}
                         href={href}
                         prefetch
-                        className={`min-w-[36px] h-9 flex items-center justify-center text-[10px] font-bold uppercase tracking-wider border rounded-sm transition-all ${
+                        className={`min-w-[44px] h-11 flex items-center justify-center text-xs font-bold uppercase tracking-wider border rounded-lg transition-all ${
                           page === currentPage
                             ? 'bg-foreground text-background border-foreground'
                             : 'border-border/30 text-foreground/60 hover:border-foreground/40 hover:text-foreground'

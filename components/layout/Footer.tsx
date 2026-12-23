@@ -8,9 +8,11 @@ import { Send } from 'lucide-react'
 export default function Footer() {
   const currentYear = new Date().getFullYear()
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+1234567890'
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'MINIMALIST THRIFT'
-  const instagramUrl = process.env.NEXT_PUBLIC_INSTAGRAM_URL || '#'
-  const tiktokUrl = process.env.NEXT_PUBLIC_TIKTOK_URL || '#'
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'ACS'
+  const instagramUrl = process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim()
+  const tiktokUrl = process.env.NEXT_PUBLIC_TIKTOK_URL?.trim()
+  const hasInstagram = Boolean(instagramUrl && instagramUrl !== '#')
+  const hasTiktok = Boolean(tiktokUrl && tiktokUrl !== '#')
 
   const [email, setEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -19,7 +21,6 @@ export default function Footer() {
     e.preventDefault()
     if (!email.trim()) return
 
-    // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
       toast.error('Please enter a valid email address')
@@ -27,7 +28,6 @@ export default function Footer() {
     }
 
     setSubmitting(true)
-    // Simulate async - can wire to Supabase/email service later
     setTimeout(() => {
       toast.success('Subscribed! You\'ll be the first to know about new drops.')
       setEmail('')
@@ -36,51 +36,53 @@ export default function Footer() {
   }
 
   return (
-    <footer className="mt-auto border-t border-border/40 bg-background py-12 text-foreground/60 transition-colors">
+    <footer className="mt-auto border-t border-border/40 bg-background pt-12 pb-24 md:pb-12 text-foreground/70 transition-colors">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-4 lg:gap-12">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-4 lg:gap-12">
           {/* Brand block + Newsletter */}
           <div className="space-y-6 md:col-span-2">
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold tracking-widest text-foreground">
-                {storeName.toUpperCase()}
+            <div className="space-y-2.5">
+              <h3 className="text-sm font-bold tracking-widest uppercase text-foreground">
+                {storeName}
               </h3>
               <p className="max-w-sm text-xs leading-relaxed">
-                Curating rare, vintage, and high-quality 1-of-1 garments. Focused on sustainability, circular fashion, and premium minimalist aesthetics.
+                Curated 1-of-1 archival and vintage fashion. Handpicked for quality, inspected thoroughly, and listed once.
               </p>
             </div>
 
-            {/* Social Media Icons */}
-            <div className="flex items-center space-x-3">
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center h-9 w-9 rounded-full border border-border/40 text-foreground/50 hover:text-foreground hover:border-foreground/40 transition-all"
-                aria-label="Instagram"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                </svg>
-              </a>
-              <a
-                href={tiktokUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center h-9 w-9 rounded-full border border-border/40 text-foreground/50 hover:text-foreground hover:border-foreground/40 transition-all"
-                aria-label="TikTok"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-                  <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.88-2.88 2.89 2.89 0 012.88-2.88c.28 0 .55.04.81.1v-3.5a6.37 6.37 0 00-.81-.05A6.34 6.34 0 003.15 15.3a6.34 6.34 0 0010.55 4.74 6.3 6.3 0 001.87-4.49V9.11a8.27 8.27 0 004.84 1.55v-3.45a4.83 4.83 0 01-.82-.52z" />
-                </svg>
-              </a>
+            {/* Social Links — omit unconfigured '#' links */}
+            <div className="flex items-center gap-3">
+              {hasInstagram && (
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center h-11 w-11 rounded-full border border-border text-foreground/70 hover:text-foreground hover:border-foreground/40 transition-all"
+                  aria-label="Instagram"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                  </svg>
+                </a>
+              )}
+              {hasTiktok && (
+                <a
+                  href={tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center h-11 w-11 rounded-full border border-border text-foreground/70 hover:text-foreground hover:border-foreground/40 transition-all"
+                  aria-label="TikTok"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                    <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.88-2.88 2.89 2.89 0 012.88-2.88c.28 0 .55.04.81.1v-3.5a6.37 6.37 0 00-.81-.05A6.34 6.34 0 003.15 15.3a6.34 6.34 0 0010.55 4.74 6.3 6.3 0 001.87-4.49V9.11a8.27 8.27 0 004.84 1.55v-3.45a4.83 4.83 0 01-.82-.52z" />
+                  </svg>
+                </a>
+              )}
               <a
                 href={`https://wa.me/${whatsappNumber.replace(/[^+\d]/g, '')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center h-9 w-9 rounded-full border border-border/40 text-foreground/50 hover:text-foreground hover:border-foreground/40 transition-all"
+                className="flex items-center justify-center h-11 w-11 rounded-full border border-border text-foreground/70 hover:text-foreground hover:border-foreground/40 transition-all"
                 aria-label="WhatsApp"
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
@@ -91,48 +93,50 @@ export default function Footer() {
 
             {/* Newsletter Signup */}
             <form onSubmit={handleSubscribe} className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-foreground/60 block">
+              <label htmlFor="footer-email" className="text-[11px] font-bold uppercase tracking-wider text-foreground/70 block">
                 Get notified about new drops
               </label>
               <div className="flex gap-2">
                 <input
+                  id="footer-email"
+                  name="newsletter-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="flex-1 bg-secondary/50 border border-border/40 px-3 py-2.5 text-xs text-foreground placeholder:text-foreground/35 outline-none focus:border-foreground/40 focus:ring-1 focus:ring-foreground/20 transition-all rounded-sm"
+                  className="flex-1 min-h-[44px] bg-secondary/50 border border-border px-3.5 text-sm text-foreground placeholder:text-foreground/45 outline-none focus:border-foreground/40 rounded-lg"
                   disabled={submitting}
                 />
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 bg-foreground text-background px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest hover:bg-foreground/85 transition-colors rounded-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] bg-foreground text-background px-4 text-xs font-bold uppercase tracking-wider hover:bg-foreground/85 transition-colors rounded-lg disabled:opacity-50 shrink-0"
                 >
-                  <Send className="h-3 w-3" />
-                  Subscribe
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Subscribe</span>
                 </button>
               </div>
             </form>
           </div>
 
-          {/* Quick Links */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+          {/* Quick Links (>= 44px touch height) */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-1">
               Explore
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="flex flex-col text-sm">
               <li>
-                <Link href="/shop" className="hover:text-foreground transition-colors">
+                <Link href="/shop" className="min-h-[44px] inline-flex items-center hover:text-foreground transition-colors">
                   Shop All
                 </Link>
               </li>
               <li>
-                <Link href="/#collections" className="hover:text-foreground transition-colors">
+                <Link href="/#collections" className="min-h-[44px] inline-flex items-center hover:text-foreground transition-colors">
                   Collections
                 </Link>
               </li>
               <li>
-                <Link href="/wishlist" className="hover:text-foreground transition-colors">
+                <Link href="/wishlist" className="min-h-[44px] inline-flex items-center hover:text-foreground transition-colors">
                   Wishlist
                 </Link>
               </li>
@@ -140,40 +144,38 @@ export default function Footer() {
           </div>
 
           {/* Customer Service / Contact */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-1">
               Contact
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="flex flex-col text-sm">
               <li>
                 <a
                   href={`https://wa.me/${whatsappNumber.replace(/[^+\d]/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-foreground transition-colors font-medium text-foreground/80"
+                  className="min-h-[44px] inline-flex items-center hover:text-foreground transition-colors font-medium text-foreground/85"
                 >
                   WhatsApp Support
                 </a>
               </li>
               <li>
-                <Link href="/about" className="hover:text-foreground transition-colors">
+                <Link href="/about" className="min-h-[44px] inline-flex items-center hover:text-foreground transition-colors">
                   About Us
                 </Link>
               </li>
-              <li>
-                <span className="block text-[11px] text-foreground/40">
-                  Business hours: 9AM - 6PM
+              <li className="pt-1">
+                <span className="block text-xs text-foreground/55">
+                  Business hours: 9AM - 6PM IST
                 </span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between border-t border-border/25 pt-6 text-[10px] sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between border-t border-border/40 pt-6 text-xs sm:flex-row gap-2">
           <p>© {currentYear} {storeName}. All rights reserved.</p>
-          <p className="mt-2 sm:mt-0 text-foreground/40">
-            Designed for eco-conscious luxury.
-          </p>
+          <p className="text-foreground/55">Designed for eco-conscious luxury.</p>
         </div>
       </div>
     </footer>

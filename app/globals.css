@@ -169,7 +169,7 @@ button:not(:disabled), summary { cursor: pointer; }
 }
 
 .store-page-enter {
-  animation: storePageEnter 200ms var(--ease-out) both;
+  animation: storePageEnter 180ms var(--ease-out) backwards;
 }
 .hero-content-enter {
   animation: heroContentEnter 380ms var(--ease-out) both;

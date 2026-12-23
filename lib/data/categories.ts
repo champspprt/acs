@@ -45,18 +45,28 @@ export async function getCategoriesWithProductCount(): Promise<CategoryWithCount
       .eq('status', 'available')
 
     if (count && count > 0) {
-      // Get the first available product's primary image as cover
-      const { data: coverProduct } = await supabase
+      // Find the first product in this category that actually has an image
+      const { data: coverProducts } = await supabase
         .from('products')
-        .select('images:product_images(url, is_primary)')
+        .select('status, images:product_images(url, is_primary)')
         .eq('category_id', cat.id)
-        .eq('status', 'available')
-        .limit(1)
-        .maybeSingle()
+        .in('status', ['available', 'reserved', 'sold'])
+        .limit(10)
 
-      const coverImage = coverProduct?.images?.find((img: any) => img.is_primary)?.url
-        || coverProduct?.images?.[0]?.url
-        || null
+      let coverImage: string | null = null
+      const ranked = [...(coverProducts || [])].sort(
+        (a: any, b: any) =>
+          ({ available: 0, reserved: 1, sold: 2 }[a.status as string] ?? 3) -
+          ({ available: 0, reserved: 1, sold: 2 }[b.status as string] ?? 3),
+      )
+      for (const prod of ranked) {
+        const imgs = (prod as any).images || []
+        const pick = imgs.find((img: any) => img.is_primary)?.url || imgs[0]?.url
+        if (pick) {
+          coverImage = pick
+          break
+        }
+      }
 
       result.push({
         ...cat,
