@@ -22,11 +22,53 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await getProductBySlug(resolvedParams.slug)
   if (!product) return {}
 
+  const siteName = process.env.NEXT_PUBLIC_STORE_NAME || 'ACS'
+  const currencySymbol = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
+  const currencyCode = process.env.NEXT_PUBLIC_CURRENCY_CODE || 'INR'
+  const formattedPrice = `${currencySymbol}${Number(product.price).toLocaleString('en-IN')}`
+  const sizeLabel = product.size?.trim() ? `Size ${product.size.trim().toUpperCase()}` : 'One Size'
+  const conditionLabel = product.condition
+    ? product.condition.charAt(0).toUpperCase() + product.condition.slice(1)
+    : ''
+
+  const statusPrefix =
+    product.status === 'sold'
+      ? '[SOLD OUT] '
+      : product.status === 'reserved'
+        ? '[RESERVED] '
+        : ''
+
+  const ogTitle = `${statusPrefix}${product.title} — ${formattedPrice} · ${sizeLabel}`
+
+  const specParts = [formattedPrice, sizeLabel, conditionLabel].filter(Boolean)
+  const cleanDesc = product.description?.replace(/\s+/g, ' ').trim() || ''
+  const metaBody =
+    cleanDesc ||
+    (product.status === 'sold'
+      ? 'This 1-of-1 piece has already been sold. Join the waitlist for similar drops.'
+      : '1-of-1 curated piece. Verified quality, nationwide delivery & fast WhatsApp checkout.')
+  const rawDescription = `${specParts.join(' · ')} — ${metaBody}`
   const description =
-    product.description ||
-    `Buy the unique 1-of-1 ${product.title}${product.size ? ` (Size ${product.size})` : ''}. Curated, verified, and ready for fast WhatsApp checkout.`
-  const primaryImage = product.images?.find((img) => img.is_primary)?.url || product.images?.[0]?.url || ''
+    rawDescription.length > 165 ? `${rawDescription.slice(0, 162).trimEnd()}...` : rawDescription
+
+  const sortedImages = [...(product.images || [])].sort(
+    (a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order,
+  )
+  const primaryImage = sortedImages[0]?.url || '/hero_bg.webp'
+  const lowerUrl = primaryImage.split('?')[0].toLowerCase()
+  const imageType = lowerUrl.endsWith('.png')
+    ? 'image/png'
+    : lowerUrl.endsWith('.jpg') || lowerUrl.endsWith('.jpeg')
+      ? 'image/jpeg'
+      : 'image/webp'
+
   const canonicalPath = `/shop/${product.slug}`
+  const productAvailability =
+    product.status === 'sold'
+      ? 'out of stock'
+      : product.status === 'reserved'
+        ? 'pending'
+        : 'in stock'
 
   return {
     title: product.title,
@@ -35,17 +77,31 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: canonicalPath,
     },
     openGraph: {
-      title: product.title,
+      title: ogTitle,
       description,
+      siteName,
       type: 'website',
       url: canonicalPath,
-      images: primaryImage ? [{ url: primaryImage, alt: product.title }] : [],
+      images: [
+        {
+          url: primaryImage,
+          alt: ogTitle,
+          type: imageType,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: product.title,
+      title: ogTitle,
       description,
-      images: primaryImage ? [primaryImage] : [],
+      images: [primaryImage],
+    },
+    other: {
+      'product:price:amount': String(product.price),
+      'product:price:currency': currencyCode,
+      'product:availability': productAvailability,
+      'og:price:amount': String(product.price),
+      'og:price:currency': currencyCode,
     },
   }
 }
