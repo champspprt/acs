@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 
 interface ProductCardProps {
   product: Product
+  eager?: boolean
 }
 
 function isNewProduct(createdAt: string): boolean {
@@ -19,7 +20,7 @@ function isNewProduct(createdAt: string): boolean {
   return created > sevenDaysAgo
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, eager = false }: ProductCardProps) {
   const { items: wishlistItems, toggleItem } = useWishlistStore()
   const [mounted, setMounted] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -82,8 +83,11 @@ export default function ProductCard({ product }: ProductCardProps) {
               fill
               src={primaryImage.url}
               alt={product.title}
+              loading={eager ? 'eager' : 'lazy'}
+              fetchPriority={eager ? 'low' : undefined}
               sizes="(max-width: 700px) 46vw, 25vw"
               onLoad={() => setLoaded(true)}
+              onError={() => setLoaded(true)}
               className={`object-cover transition-[opacity,transform] duration-300 ease-out ${
                 isSold
                   ? 'grayscale-[65%] opacity-60'

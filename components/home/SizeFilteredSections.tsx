@@ -44,7 +44,7 @@ export default function SizeFilteredSections({
       className={`grid grid-cols-2 md:grid-cols-3 ${list.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-x-3 md:gap-x-5 gap-y-8 stagger-grid`}
     >
       {list.map((p) => (
-        <ProductCard key={p.id} product={p} />
+        <ProductCard key={p.id} product={p} eager />
       ))}
     </div>
   )

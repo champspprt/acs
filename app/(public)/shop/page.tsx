@@ -122,8 +122,8 @@ export default async function ShopPage({ searchParams }: PageProps) {
           ) : (
             <>
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-8 sm:gap-y-12">
-                {paginatedProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {paginatedProducts.map((product, idx) => (
+                  <ProductCard key={product.id} product={product} eager={idx < 6} />
                 ))}
               </div>
 

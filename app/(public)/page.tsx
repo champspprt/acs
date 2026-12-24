@@ -69,7 +69,15 @@ export default async function Home() {
                 <span>{cat.product_count} {cat.product_count === 1 ? 'piece' : 'pieces'}</span>
                 <ArrowUpRight className="mt-2" size={19} />
                 {cat.cover_image && (
-                  <Image src={cat.cover_image} alt="" width={320} height={320} sizes="(max-width:800px) 45vw, 240px" />
+                  <Image
+                    src={cat.cover_image}
+                    alt=""
+                    width={320}
+                    height={320}
+                    loading="eager"
+                    fetchPriority="low"
+                    sizes="(max-width:800px) 45vw, 240px"
+                  />
                 )}
               </Link>
             ))}
