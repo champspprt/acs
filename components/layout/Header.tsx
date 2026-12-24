@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Search, ShoppingBag, Heart, Sun, Moon, Menu, X } from 'lucide-react'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useWishlistStore } from '@/store/useWishlistStore'
@@ -13,6 +13,7 @@ import { motion } from 'framer-motion'
 
 export default function Header() {
   const pathname = usePathname()
+  const router = useRouter()
   const { theme, toggleTheme } = useTheme()
   const { items: wishlistItems } = useWishlistStore()
   const { setSearchOpen, setBagOpen } = useUIStore()
@@ -53,6 +54,22 @@ export default function Header() {
     { name: 'About', href: '/about' },
   ]
 
+  // Navigate explicitly before unmounting the portaled <Link>,
+  // preventing the drawer close from swallowing the first tap on mobile.
+  const handleMobileNav = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    e.preventDefault()
+    setMobileMenuOpen(false)
+    if (href.startsWith('/#') && pathname === '/') {
+      const id = href.slice(2)
+      window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+      }, 60)
+      return
+    }
+    router.push(href)
+  }
+
   const mobileMenu =
     mobileMenuOpen && mounted
       ? createPortal(
@@ -70,7 +87,7 @@ export default function Header() {
                     key={link.name}
                     href={link.href}
                     prefetch
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={(e) => handleMobileNav(e, link.href)}
                     className="min-h-[48px] flex items-center text-base font-semibold tracking-wide text-foreground hover:opacity-75"
                   >
                     {link.name}
@@ -80,7 +97,7 @@ export default function Header() {
                 <Link
                   href="/wishlist"
                   prefetch
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={(e) => handleMobileNav(e, '/wishlist')}
                   className="min-h-[48px] flex items-center justify-between text-base font-semibold tracking-wide text-foreground sm:hidden"
                 >
                   <span>Wishlist</span>
